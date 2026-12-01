@@ -26,7 +26,7 @@ namespace RE
 		};
 
 		// members
-		stl::enumeration<Flag, std::uint32_t> flags;  // 0
+		REX::TEnumSet<Flag, std::uint32_t> flags;  // 0
 	};
 	static_assert(sizeof(OBJ_LAND) == 0x4);
 
@@ -84,14 +84,49 @@ namespace RE
 		~TESObjectLAND() override;  // 00
 
 		// override (TESForm)
-		bool     Load(TESFile* a_mod) override;                                                        // 06 - { return true; }
-		TESForm* CreateDuplicateForm(bool a_createEditorID, void* a_arg2) override;                    // 09
-		void     SetAltered(bool a_set) override;                                                      // 24
-		bool     BelongsInGroup(FORM* a_form, bool a_allowParentGroups, bool a_currentOnly) override;  // 30
-		void     CreateGroupData(FORM* a_form, FORM_GROUP* a_group) override;                          // 31
+		bool     Load(TESFile* a_mod) override;                                                                      // 06 - { return true; }
+		TESForm* CreateDuplicateForm(bool a_createEditorID, NiTPointerMap<TESForm*, TESForm*>* a_copyMap) override;  // 09
+		void     SetAltered(bool a_set) override;                                                                    // 24
+		bool     BelongsInGroup(FORM* a_form, bool a_allowParentGroups, bool a_currentOnly) override;                // 30
+		void     CreateGroupData(FORM* a_form, FORM_GROUP* a_group) override;                                        // 31
 
 		// override (TESChildCell)
 		[[nodiscard]] TESObjectCELL* GetSaveParentCell() override;  // 01 - { return parentCell; }
+
+		bool LoadVertices(bool a_load3D, bool a_createHavokData)
+		{
+			using func_t = decltype(&TESObjectLAND::LoadVertices);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(18331, 18747) };
+			return func(this, a_load3D, a_createHavokData);
+		}
+
+		TESLandTexture* GetLandTexture(const NiPoint3* a_position)
+		{
+			using func_t = TESLandTexture*(TESObjectLAND*, const NiPoint3*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(18310, 18714) };
+			return func(this, a_position);
+		}
+
+		float GetLandFade()
+		{
+			using func_t = float(TESObjectLAND*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(18329, 18745) };
+			return func(this);
+		}
+
+		void SetLandFade(float a_fade)
+		{
+			using func_t = void(TESObjectLAND*, float);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(18330, 18746) };
+			func(this, a_fade);
+		}
+
+		void UpdateDistantTextureBlend()
+		{
+			using func_t = void(TESObjectLAND*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(18366, 18789) };
+			func(this);
+		}
 
 		// members
 		OBJ_LAND              data;            // 28 - DATA

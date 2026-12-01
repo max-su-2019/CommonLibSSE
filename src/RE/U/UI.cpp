@@ -6,7 +6,7 @@ namespace RE
 {
 	UI* UI::GetSingleton()
 	{
-		REL::Relocation<UI**> singleton{ Offset::UI::Singleton };
+		static REL::Relocation<UI**> singleton{ RELOCATION_ID(514178, 400327) };
 		return *singleton;
 	}
 
@@ -50,7 +50,7 @@ namespace RE
 
 	bool UI::IsModalMenuOpen() const
 	{
-		return modal;
+		return GetRuntimeData().modal;
 	}
 
 	bool UI::IsPauseMenuDisabled() const
@@ -65,7 +65,7 @@ namespace RE
 
 	bool UI::IsShowingMenus() const
 	{
-		return menuSystemVisible;
+		return GetRuntimeData().menuSystemVisible;
 	}
 
 	bool UI::IsUsingCustomRendering() const
@@ -80,6 +80,13 @@ namespace RE
 
 	void UI::ShowMenus(bool a_show)
 	{
-		menuSystemVisible = a_show;
+		GetRuntimeData().menuSystemVisible = a_show;
+	}
+
+	void UI::GetTopMostMenu(RE::IMenu** a_result, std::uint32_t a_depthLimit)
+	{
+		using func_t = decltype(&UI::GetTopMostMenu);
+		static REL::Relocation<func_t> func{ RELOCATION_ID(79944, 82081) };
+		return func(this, a_result, a_depthLimit);
 	}
 }

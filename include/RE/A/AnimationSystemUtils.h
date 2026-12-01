@@ -1,27 +1,27 @@
 #pragma once
 
+#include "RE/B/BSFixedString.h"
 #include "RE/B/BSTArray.h"
 
 namespace RE
 {
+	class BSAnimationGraphManager;
+	class BoundAnimationData;
+	class ClipGeneratorData;
+	class NiPoint3;
+	class NiQuaternion;
+	class TESObjectREFR;
+
 	namespace AnimationSystemUtils
 	{
-		class BoundAnimationData;
-		class BSAnimationGraphManager;
-		class BSFixedString;
-		class ClipGeneratorData;
-		class NiPoint3;
-		class NiQuaternion;
-		class TESObjectREFR;
-
 		class UtilsClipData
 		{
-			ClipGeneratorData*  eventData;      // 00
-			BoundAnimationData* movement_data;  // 08
-			float               time_scale;     // 10
-			float               pos_scale;      // 14
-			bool                xNeg;           // 18
-			char                pad19[7];       // 19
+		public:
+			const ClipGeneratorData*  clipData;       // 00
+			const BoundAnimationData* animData;       // 08
+			float                     playbackSpeed;  // 10
+			float                     motionWeight;   // 14
+			float                     currentTime;    // 18
 		};
 		static_assert(sizeof(UtilsClipData) == 0x20);
 

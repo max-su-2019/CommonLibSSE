@@ -10,22 +10,22 @@
 
 namespace RE
 {
-	void TESObjectCELL::ForEachReference(std::function<BSContainer::ForEachResult(TESObjectREFR&)> a_callback) const
+	void TESObjectCELL::ForEachReference(std::function<BSContainer::ForEachResult(TESObjectREFR*)> a_callback) const
 	{
 		auto&           runtimeData = GetRuntimeData();
 		BSSpinLockGuard locker(runtimeData.spinLock);
 		for (const auto& ref : runtimeData.references) {
-			if (ref && a_callback(*ref) == BSContainer::ForEachResult::kStop) {
+			if (ref && a_callback(ref.get()) == BSContainer::ForEachResult::kStop) {
 				break;
 			}
 		}
 	}
 
-	void TESObjectCELL::ForEachReferenceInRange(const NiPoint3& a_origin, float a_radius, std::function<BSContainer::ForEachResult(TESObjectREFR&)> a_callback) const
+	void TESObjectCELL::ForEachReferenceInRange(const NiPoint3& a_origin, float a_radius, std::function<BSContainer::ForEachResult(TESObjectREFR*)> a_callback) const
 	{
 		const float squaredRadius = a_radius * a_radius;
-		ForEachReference([&](TESObjectREFR& ref) {
-			const auto distance = a_origin.GetSquaredDistance(ref.GetPosition());
+		ForEachReference([&](TESObjectREFR* ref) {
+			const auto distance = a_origin.GetSquaredDistance(ref->GetPosition());
 			return distance <= squaredRadius ?
 			           a_callback(ref) :
 			           BSContainer::ForEachResult::kContinue;
@@ -41,7 +41,7 @@ namespace RE
 	bhkWorld* TESObjectCELL::GetbhkWorld() const
 	{
 		using func_t = decltype(&TESObjectCELL::GetbhkWorld);
-		REL::Relocation<func_t> func{ RELOCATION_ID(18536, 18995) };
+		static REL::Relocation<func_t> func{ RELOCATION_ID(18536, 18995) };
 		return func(this);
 	}
 
@@ -56,6 +56,13 @@ namespace RE
 		return owner && owner->Is(FormType::Faction) ? static_cast<TESFaction*>(owner) : nullptr;
 	}
 
+	TESObjectLAND* TESObjectCELL::GetLand() const
+	{
+		using func_t = decltype(&TESObjectCELL::GetLand);
+		static REL::Relocation<func_t> func{ RELOCATION_ID(18513, 18970) };
+		return func(this);
+	}
+
 	INTERIOR_DATA* TESObjectCELL::GetLighting()
 	{
 		return IsInteriorCell() ? GetRuntimeData().cellData.interior : nullptr;
@@ -64,7 +71,7 @@ namespace RE
 	BGSLocation* TESObjectCELL::GetLocation() const
 	{
 		using func_t = decltype(&TESObjectCELL::GetLocation);
-		REL::Relocation<func_t> func{ RELOCATION_ID(18474, 18905) };
+		static REL::Relocation<func_t> func{ RELOCATION_ID(18474, 18905) };
 		return func(this);
 	}
 
@@ -116,14 +123,14 @@ namespace RE
 	TESRegionList* TESObjectCELL::GetRegionList(bool a_createIfMissing)
 	{
 		using func_t = decltype(&TESObjectCELL::GetRegionList);
-		REL::Relocation<func_t> func{ RELOCATION_ID(18540, 18999) };
+		static REL::Relocation<func_t> func{ RELOCATION_ID(18540, 18999) };
 		return func(this, a_createIfMissing);
 	}
 
 	bool TESObjectCELL::GetWaterHeight(const NiPoint3& a_pos, float& a_waterHeight)
 	{
 		using func_t = decltype(&TESObjectCELL::GetWaterHeight);
-		REL::Relocation<func_t> func{ RELOCATION_ID(18543, 19002) };
+		static REL::Relocation<func_t> func{ RELOCATION_ID(18543, 19002) };
 		return func(this, a_pos, a_waterHeight);
 	}
 
@@ -145,7 +152,7 @@ namespace RE
 	BSTempEffectParticle* TESObjectCELL::PlaceParticleEffect(float a_lifetime, const char* a_modelName, const NiMatrix3& a_normal, const NiPoint3& a_pos, float a_scale, std::uint32_t a_flags, NiAVObject* a_target)
 	{
 		using func_t = decltype(&TESObjectCELL::PlaceParticleEffect);
-		REL::Relocation<func_t> func{ RELOCATION_ID(29219, 30072) };
+		static REL::Relocation<func_t> func{ RELOCATION_ID(29219, 30072) };
 		return func(this, a_lifetime, a_modelName, a_normal, a_pos, a_scale, a_flags, a_target);
 	}
 

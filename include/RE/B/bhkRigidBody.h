@@ -11,16 +11,19 @@ namespace RE
 	class hkTransform;
 	class hkQuaternion;
 	class hkVector4;
+	class hkpRigidBody;
+	class bhkRigidBodyT;
 
 	class bhkRigidBody : public bhkEntity
 	{
 	public:
 		inline static constexpr auto RTTI = RTTI_bhkRigidBody;
-		inline static auto           Ni_RTTI = NiRTTI_bhkRigidBody;
+		inline static constexpr auto Ni_RTTI = NiRTTI_bhkRigidBody;
+		inline static constexpr auto VTABLE = VTABLE_bhkRigidBody;
 
 		~bhkRigidBody() override;  // 00
 
-		// override (bhkEntity)inventoryentry
+		// override (bhkEntity)
 		const NiRTTI* GetRTTI() const override;                           // 02
 		bhkRigidBody* AsBhkRigidBody() override;                          // 15 - { return this; }
 		NiObject*     CreateClone(NiCloningProcess& a_cloning) override;  // 17
@@ -51,24 +54,14 @@ namespace RE
 		virtual void GetAabbWorldspace(hkAabb& a_outAabb);                                     // 3B
 		virtual void Unk_3C(void);                                                             // 3C
 
-		void SetAngularImpulse(const hkVector4& a_impulse);
-		void SetAngularVelocity(const hkVector4& a_newVel);
-		void SetLinearImpulse(const hkVector4& a_impulse);
-		void SetLinearVelocity(const hkVector4& a_newVel);
+		hkpRigidBody* GetRigidBody() const;
+		void          SetAngularImpulse(const hkVector4& a_impulse);
+		void          SetAngularVelocity(const hkVector4& a_newVel);
+		void          SetLinearImpulse(const hkVector4& a_impulse);
+		void          SetLinearVelocity(const hkVector4& a_newVel);
 
 		// members
 		BSTArray<void*> unk28;  // 28 - array of smart ptrs to bhkConstraints
 	};
 	static_assert(sizeof(bhkRigidBody) == 0x40);
-
-	class bhkRigidBodyT : bhkRigidBody
-	{
-	public:
-		inline static constexpr auto RTTI = RTTI_bhkRigidBodyT;
-		inline static constexpr auto Ni_RTTI = NiRTTI_bhkRigidBodyT;
-
-		hkQuaternion rotation;     // 40
-		hkVector4    translation;  // 50
-	};
-	static_assert(sizeof(bhkRigidBodyT) == 0x60);
 }

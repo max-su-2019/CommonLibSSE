@@ -4,70 +4,79 @@
 
 namespace RE
 {
-	class CombatBehaviorContextAcquireWeapon;
-	class CombatAcquireItem;
-
 	class CombatBehaviorStack
 	{
 	public:
 		class ObjectPtr
 		{
 		public:
+			template <typename T>
+			T* GetObject()
+			{
+				return stack ? &stack->Access<T>(frame) : nullptr;
+			}
+
+			template <typename T>
+			const T* GetObject() const
+			{
+				return stack ? &stack->Access<T>(frame) : nullptr;
+			}
+
 			// members
-			CombatBehaviorStack* stack;   // 00
-			uint32_t             frame;   // 08
-			uint32_t             pad_0C;  // 0C
+			CombatBehaviorStack* stack;  // 00
+			std::uint32_t        frame;  // 08 - Stack frame offset
+			std::uint32_t        pad0C;  // 0C
 		};
 		static_assert(sizeof(ObjectPtr) == 0x10);
 
 		template <typename T, typename... Args>
 		ObjectPtr Allocate(Args&&... args)
 		{
-			ObjectPtr ans{ this, size };
+			ObjectPtr result{ this, size, 0 };
 
-			uint32_t new_size = size + sizeof(T);
-			CheckBuffer(new_size);
-			uint32_t old_size = size;
-			size = new_size;
-			new (&data[old_size]) T(std::forward<Args>(args)...);
-			return ans;
+			std::uint32_t newSize = size + sizeof(T);
+			CheckBuffer(newSize);
+			std::uint32_t oldSize = size;
+			size = newSize;
+			new (&buffer[oldSize]) T(std::forward<Args>(args)...);
+			return result;
 		}
 
 		template <typename T>
 		void Deallocate()
 		{
 			size -= sizeof(T);
-			reinterpret_cast<T*>(&data[size])->~T();
+			reinterpret_cast<T*>(&buffer[size])->~T();
 		}
 
 		template <typename T>
-		void StoreData(const T& obj)
+		void StoreData(const T& a_obj)
 		{
-			uint32_t old_size = size;
-			uint32_t new_size = size + sizeof(T);
-			CheckBuffer(new_size);
-			size = new_size;
-			new (&data[old_size]) T(obj);
+			std::uint32_t oldSize = size;
+			std::uint32_t newSize = size + sizeof(T);
+			CheckBuffer(newSize);
+			size = newSize;
+			new (&buffer[oldSize]) T(a_obj);
 		}
 
 		template <typename T>
-		T& Access(uint32_t offset)
+		T& Access(std::uint32_t a_offset)
 		{
-			return *reinterpret_cast<T*>(&data[offset]);
+			return *reinterpret_cast<T*>(&buffer[a_offset]);
 		}
 
 		template <typename T>
-		const T& Access(uint32_t offset) const
+		const T& Access(std::uint32_t a_offset) const
 		{
-			return *reinterpret_cast<const T*>(&data[offset]);
+			return *reinterpret_cast<const T*>(&buffer[a_offset]);
 		}
 
-		void CheckBuffer(uint32_t size);
+		void CheckBuffer(std::uint32_t a_size);
 
 		// members
-		char*    data;      // 00 TODO: free on dtor
-		uint32_t capasity;  // 08
-		uint32_t size;      // 0C
+		char*         buffer;      // 00
+		std::uint32_t bufferSize;  // 08
+		std::uint32_t size;        // 0C
 	};
 	static_assert(sizeof(CombatBehaviorStack) == 0x10);
 }

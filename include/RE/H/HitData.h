@@ -33,10 +33,10 @@ namespace RE
 			kSneakAttack = 1 << 11,
 			kIgnoreCritical = 1 << 12,
 			kPredictDamage = 1 << 13,
-			//kPredictBaseDamage = 1 << 14,
 			kBash = 1 << 14,
 			kTimedBash = 1 << 15,
 			kPowerAttack = 1 << 16,
+			kLeftHand = 1 << 17,
 			kMeleeAttack = 1 << 18,
 			kRicochet = 1 << 19,
 			kExplosion = 1 << 20
@@ -45,7 +45,7 @@ namespace RE
 		void Populate(Actor* a_aggressor, Actor* a_target, InventoryEntryData* a_weapon, bool a_bIsLeftHand = false)
 		{
 			using func_t = decltype(&HitData::Populate);
-			REL::Relocation<func_t> func(RELOCATION_ID(42832, 44001));
+			static REL::Relocation<func_t> func(RELOCATION_ID(42832, 44001));
 			return func(this, a_aggressor, a_target, a_weapon, a_bIsLeftHand);
 		}
 
@@ -60,40 +60,48 @@ namespace RE
 			return hitData;
 		}
 
+		void ApplyDamageReduction(bool a_disableBlocking)
+		{
+			using func_t = void(HitData*, bool);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(42842, 44014) };
+			func(this, a_disableBlocking);
+		}
+
 		// members
-		NiPoint3                              hitPosition;             // 00
-		NiPoint3                              hitDirection;            // 0C
-		ActorHandle                           aggressor;               // 18
-		ActorHandle                           target;                  // 1C
-		ObjectRefHandle                       sourceRef;               // 20
-		std::uint32_t                         pad24;                   // 24
-		NiPointer<BGSAttackData>              attackData;              // 28
-		TESObjectWEAP*                        weapon;                  // 30
-		MagicItem*                            criticalEffect;          // 38
-		SpellItem*                            attackDataSpell;         // 40
-		VATSCommand*                          VATSCommand;             // 48
-		float                                 totalDamage;             // 50
-		float                                 physicalDamage;          // 54
-		float                                 targetedLimbDamage;      // 58
-		float                                 percentBlocked;          // 5C
-		float                                 resistedPhysicalDamage;  // 60
-		float                                 resistedTypedDamage;     // 64
-		float                                 stagger;                 // 68
-		float                                 sneakAttackBonus;        // 6C
-		float                                 bonusHealthDamageMult;   // 70
-		float                                 pushBack;                // 74
-		float                                 reflectedDamage;         // 78
-		float                                 criticalDamageMult;      // 7C
-		stl::enumeration<Flag, std::uint32_t> flags;                   // 80
-		std::uint32_t                         equipIndex;              // 84
-		ActorValue                            skill;                   // 88
-		std::uint32_t                         damageLimb;              // 8C
+
+		NiPoint3                               hitPosition;             // 00
+		NiPoint3                               hitDirection;            // 0C
+		ActorHandle                            aggressor;               // 18
+		ActorHandle                            target;                  // 1C
+		ObjectRefHandle                        sourceRef;               // 20
+		std::uint32_t                          pad24;                   // 24
+		NiPointer<BGSAttackData>               attackData;              // 28
+		TESObjectWEAP*                         weapon;                  // 30
+		MagicItem*                             criticalEffect;          // 38
+		SpellItem*                             attackDataSpell;         // 40
+		VATSCommand*                           VATSCommand;             // 48
+		float                                  totalDamage;             // 50
+		float                                  physicalDamage;          // 54
+		float                                  targetedLimbDamage;      // 58
+		float                                  percentBlocked;          // 5C
+		float                                  resistedPhysicalDamage;  // 60
+		float                                  resistedTypedDamage;     // 64
+		float                                  stagger;                 // 68
+		float                                  sneakAttackBonus;        // 6C
+		float                                  bonusHealthDamageMult;   // 70
+		float                                  unk74;                   // 74
+		float                                  pushBack;                // 78
+		float                                  reflectedDamage;         // 7C
+		REX::TEnumSet<Flag, std::uint32_t>     flags;                   // 80
+		std::uint32_t                          equipIndex;              // 84
+		ActorValue                             skill;                   // 88
+		REX::TEnum<BGSBodyPartDefs::LIMB_ENUM> damageLimb;              // 8C
 
 	private:
 		HitData* Ctor()
 		{
 			using func_t = decltype(&HitData::Ctor);
-			REL::Relocation<func_t> func{ RELOCATION_ID(42826, 43995) };  // 742450, 76E8F0
+			static REL::Relocation<func_t> func{ RELOCATION_ID(42826, 43995) };
 			return func(this);
 		}
 	};

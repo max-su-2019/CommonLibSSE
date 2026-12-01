@@ -25,13 +25,13 @@ namespace RE
 
 		void Update(CombatBehaviorThread* thread) override
 		{
-			thread->GetCurrentStackObject<Object>().Update();
+			thread->template GetCurrentStackObject<Object>().Update();
 		}
 
 		void Exit(CombatBehaviorThread* thread) override
 		{
-			thread->GetCurrentStackObject<Object>().Exit();
-			thread->stack.Deallocate<Object>();
+			thread->template GetCurrentStackObject<Object>().Exit();
+			thread->stack.template Deallocate<Object>();
 		}
 
 		void SaveGame(CombatBehaviorThread*, BGSSaveFormBuffer*) override
@@ -46,7 +46,7 @@ namespace RE
 
 		void Abort(CombatBehaviorThread* thread) override
 		{
-			thread->GetCurrentStackObject<Object>().Abort();
+			thread->template GetCurrentStackObject<Object>().Abort();
 		}
 
 		bool Validate(CombatBehaviorTreeNode* node) const override
@@ -74,8 +74,8 @@ namespace RE
 		{
 			//a_thread->stack.Allocate<Object>();
 			std::apply(
-				[a_thread](const auto&... args) { a_thread->stack.Allocate<Object, const Fields&...>(args...); }, fields);
-			a_thread->GetCurrentStackObject<Object>().Enter();
+				[a_thread](const auto&... args) { a_thread->stack.template Allocate<Object>(args...); }, fields);
+			a_thread->template GetCurrentStackObject<Object>().Enter();
 		}
 
 		// members
@@ -91,8 +91,8 @@ namespace RE
 
 		void Enter(CombatBehaviorThread* a_thread) override
 		{
-			a_thread->stack.Allocate<Object>();
-			a_thread->GetCurrentStackObject<Object>().Enter();
+			a_thread->stack.template Allocate<Object>();
+			a_thread->template GetCurrentStackObject<Object>().Enter();
 		}
 	};
 
@@ -127,22 +127,22 @@ namespace RE
 
 	//static_assert(sizeof(CombatBehaviorTreeNodeObject<Object>) == 0x28)
 
-	DECLARE_SPECIALIZATION(CombatBehaviorBlock, 46647, 0);                                          
-	DECLARE_SPECIALIZATION(CombatBehaviorBlockAttack, 46648, 0);                                    
-	DECLARE_SPECIALIZATION(CombatBehaviorChildSelector<ConditionalChildSelector>, 46756, 0);        
-	DECLARE_SPECIALIZATION(CombatBehaviorChildSelector<RandomValueChildSelector>, 46757, 0);        
-	DECLARE_SPECIALIZATION(CombatBehaviorChildSelector<ValueChildSelector>, 46477, 0);              
-	DECLARE_SPECIALIZATION(CombatBehaviorFallbackSelector<NextChildSelector>, 32407, 0);            
-	DECLARE_SPECIALIZATION(CombatBehaviorFallbackSelector<WeightedRandomChildSelector>, 47787, 0);  
-	DECLARE_SPECIALIZATION(CombatBehaviorParallel, 46279, 0);                                       
-	DECLARE_SPECIALIZATION(CombatBehaviorRepeat, 32409, 0);                                         
-	DECLARE_SPECIALIZATION(CombatBehaviorSequence, 46375, 0);                                       
+	DECLARE_SPECIALIZATION(CombatBehaviorBlock, 46647, 0);
+	DECLARE_SPECIALIZATION(CombatBehaviorBlockAttack, 46648, 0);
+	DECLARE_SPECIALIZATION(CombatBehaviorChildSelector<ConditionalChildSelector>, 46756, 0);
+	DECLARE_SPECIALIZATION(CombatBehaviorChildSelector<RandomValueChildSelector>, 46757, 0);
+	DECLARE_SPECIALIZATION(CombatBehaviorChildSelector<ValueChildSelector>, 46477, 0);
+	DECLARE_SPECIALIZATION(CombatBehaviorFallbackSelector<NextChildSelector>, 32407, 0);
+	DECLARE_SPECIALIZATION(CombatBehaviorFallbackSelector<WeightedRandomChildSelector>, 47787, 0);
+	DECLARE_SPECIALIZATION(CombatBehaviorParallel, 46279, 0);
+	DECLARE_SPECIALIZATION(CombatBehaviorRepeat, 32409, 0);
+	DECLARE_SPECIALIZATION(CombatBehaviorSequence, 46375, 0);
 
 #undef DECLARE_SPECIALIZATION
 
 	// Specs for instantiated nodes
 
-#define DECLARE_SPECIALIZATION(List, size, ARR)                                    \
+#define DECLARE_SPECIALIZATION(List, size, ARR)                                               \
 	template <>                                                                               \
 	class CombatBehaviorTreeNodeObject<List> : public CombatBehaviorTreeNodeObjectImpl<List>  \
 	{                                                                                         \
@@ -153,7 +153,7 @@ namespace RE
 		CombatBehaviorTreeNodeObject(auto&&... params) :                                      \
 			CombatBehaviorTreeNodeObjectImpl<List>(std::forward<decltype(params)>(params)...) \
 		{                                                                                     \
-			this->SetVftable(ARR[0]);              \
+			this->SetVftable(ARR[0]);                                                         \
 		}                                                                                     \
 	};
 
@@ -162,8 +162,8 @@ namespace RE
 #define COMMA ,
 	// TODO: rest
 
-	DECLARE_SPECIALIZATION(CombatBehaviorRepeat COMMA float, 0x30, RE::VTABLE_CombatBehaviorTreeNodeObject1_CombatBehaviorRepeat_float_);                                                             
-	DECLARE_SPECIALIZATION(CombatBehaviorRepeat COMMA float COMMA CombatBehaviorRepeat::Flags, 0x30, RE::VTABLE_CombatBehaviorTreeNodeObject2_CombatBehaviorRepeat_float_CombatBehaviorRepeat__FLAGS_); 
+	DECLARE_SPECIALIZATION(CombatBehaviorRepeat COMMA float, 0x30, RE::VTABLE_CombatBehaviorTreeNodeObject1_CombatBehaviorRepeat_float_);
+	DECLARE_SPECIALIZATION(CombatBehaviorRepeat COMMA float COMMA CombatBehaviorRepeat::Flags, 0x30, RE::VTABLE_CombatBehaviorTreeNodeObject2_CombatBehaviorRepeat_float_CombatBehaviorRepeat__FLAGS_);
 #undef COMMA
 
 #undef DECLARE_SPECIALIZATION

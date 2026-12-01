@@ -15,15 +15,36 @@ namespace RE
 	public:
 		static ScreenSplatter* GetSingleton()
 		{
-			REL::Relocation<ScreenSplatter**> singleton{ RELOCATION_ID(514512, 400672) };
+			static REL::Relocation<ScreenSplatter**> singleton{ RELOCATION_ID(514512, 400672) };
 			return *singleton;
 		}
 
 		void Clear()
 		{
 			using func_t = decltype(&ScreenSplatter::Clear);
-			REL::Relocation<func_t> func{ RELOCATION_ID(16175, 16407) };
+			static REL::Relocation<func_t> func{ RELOCATION_ID(16175, 16407) };
 			return func(this);
+		}
+
+		static void InitStaticName()
+		{
+			using func_t = void();
+			static REL::Relocation<func_t> func{ RELOCATION_ID(16169, 16401) };
+			func();
+		}
+
+		static void ReleaseStaticName()
+		{
+			using func_t = void();
+			static REL::Relocation<func_t> func{ RELOCATION_ID(16170, 16402) };
+			func();
+		}
+
+		NiNode* CreateSplatterNode(std::uint16_t a_count)
+		{
+			using func_t = NiNode*(ScreenSplatter*, std::uint16_t);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(16176, 16408) };
+			return func(this, a_count);
 		}
 
 		// members

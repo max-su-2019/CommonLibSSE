@@ -12,88 +12,97 @@ namespace RE
 {
 	BSInputDeviceManager* BSInputDeviceManager::GetSingleton()
 	{
-		REL::Relocation<BSInputDeviceManager**> singleton{ Offset::BSInputDeviceManager::Singleton };
+		static REL::Relocation<BSInputDeviceManager**> singleton{ RELOCATION_ID(516574, 402776) };
 		return *singleton;
+	}
+
+	bool BSInputDeviceManager::GetButtonNameFromID(INPUT_DEVICE a_device, std::int32_t a_id, BSFixedString& a_buttonName) const
+	{
+		using func_t = decltype(&BSInputDeviceManager::GetButtonNameFromID);
+		static REL::Relocation<func_t> func{ RELOCATION_ID(67316, 68618) };
+		return func(this, a_device, a_id, a_buttonName);
 	}
 
 	BSPCGamepadDeviceDelegate* BSInputDeviceManager::GetGamepad()
 	{
 		auto handler = GetGamepadHandler();
-		return handler ? handler->currentPCGamePadDelegate : nullptr;
+		return handler ? handler->GetRuntimeData().currentPCGamePadDelegate : nullptr;
 	}
 
 	BSPCGamepadDeviceHandler* BSInputDeviceManager::GetGamepadHandler()
 	{
-		return static_cast<BSPCGamepadDeviceHandler*>(devices[stl::to_underlying(INPUT_DEVICE::kGamepad)]);
+		return static_cast<BSPCGamepadDeviceHandler*>(devices[std::to_underlying(INPUT_DEVICE::kGamepad)]);
 	}
 
 	BSWin32KeyboardDevice* BSInputDeviceManager::GetKeyboard()
 	{
-		return static_cast<BSWin32KeyboardDevice*>(devices[stl::to_underlying(INPUT_DEVICE::kKeyboard)]);
+		return static_cast<BSWin32KeyboardDevice*>(devices[std::to_underlying(INPUT_DEVICE::kKeyboard)]);
 	}
 
 	BSWin32MouseDevice* BSInputDeviceManager::GetMouse()
 	{
-		return static_cast<BSWin32MouseDevice*>(devices[stl::to_underlying(INPUT_DEVICE::kMouse)]);
+		return static_cast<BSWin32MouseDevice*>(devices[std::to_underlying(INPUT_DEVICE::kMouse)]);
 	}
 
 	BSTrackedControllerDevice* BSInputDeviceManager::GetVRControllerRight()
 	{
-#ifndef ENABLE_SKYRIM_VR
+#if !defined(ENABLE_SKYRIM_VR)
 		return nullptr;
 #else
 		if SKYRIM_REL_VR_CONSTEXPR (!REL::Module::IsVR()) {
 			return nullptr;
 		}
-		return static_cast<BSTrackedControllerDevice*>(devices[stl::to_underlying(INPUT_DEVICE::kVRRight)]);
+		const auto deviceType = BSOpenVR::GetSingleton()->GetHMDDeviceType();
+		return static_cast<BSTrackedControllerDevice*>(GetDevices()[2 * std::to_underlying(deviceType) + 3]);  //3,5,7 for vive, oculus, windows
 #endif
 	}
 
 	BSTrackedControllerDevice* BSInputDeviceManager::GetVRControllerLeft()
 	{
-#ifndef ENABLE_SKYRIM_VR
+#if !defined(ENABLE_SKYRIM_VR)
 		return nullptr;
 #else
 		if SKYRIM_REL_VR_CONSTEXPR (!REL::Module::IsVR()) {
 			return nullptr;
 		}
-		return static_cast<BSTrackedControllerDevice*>(devices[stl::to_underlying(INPUT_DEVICE::kVRLeft)]);
+		const auto deviceType = BSOpenVR::GetSingleton()->GetHMDDeviceType();
+		return static_cast<BSTrackedControllerDevice*>(GetDevices()[2 * std::to_underlying(deviceType) + 4]);  //4,6,8 for vive, oculus, windows
 #endif
 	}
 
 	BSWin32VirtualKeyboardDevice* BSInputDeviceManager::GetVirtualKeyboard()
 	{
-		return static_cast<BSWin32VirtualKeyboardDevice*>(devices[stl::to_underlying(INPUT_DEVICE::kVirtualKeyboard)]);
+		return static_cast<BSWin32VirtualKeyboardDevice*>(GetDevices()[std::to_underlying(INPUT_DEVICES::VirtualKeyboard())]);
 	}
 
 	bool BSInputDeviceManager::IsGamepadConnected()
 	{
 		auto handler = GetGamepadHandler();
-		return handler && handler->currentPCGamePadDelegate;
+		return handler && handler->GetRuntimeData().currentPCGamePadDelegate;
 	}
 
 	bool BSInputDeviceManager::IsGamepadEnabled()
 	{
 		auto handler = GetGamepadHandler();
-		return handler && handler->currentPCGamePadDelegate && handler->currentPCGamePadDelegate->IsEnabled();
+		return handler && handler->GetRuntimeData().currentPCGamePadDelegate && handler->GetRuntimeData().currentPCGamePadDelegate->IsEnabled();
 	}
 
 	bool BSInputDeviceManager::IsMouseBackground()
 	{
 		auto mouse = GetMouse();
-		return mouse && mouse->backgroundMouse;
+		return mouse && static_cast<BSMouseDevice*>(mouse)->GetRuntimeData().backgroundMouse;
 	}
 
-	bool BSInputDeviceManager::GetDeviceKeyMapping(INPUT_DEVICE a_device, std::uint32_t a_key, BSFixedString& a_mapping)
+	bool BSInputDeviceManager::GetDeviceButtonNameFromID(INPUT_DEVICE a_device, std::uint32_t a_key, BSFixedString& a_mapping)
 	{
-		auto device = devices[stl::to_underlying(a_device)];
-		return device && device->GetKeyMapping(a_key, a_mapping);
+		auto device = GetDevices()[std::to_underlying(a_device)];
+		return device && device->GetButtonNameFromID(a_key, a_mapping);
 	}
 
-	bool BSInputDeviceManager::GetDeviceMappedKeycode(INPUT_DEVICE a_device, std::uint32_t a_key, uint32_t& a_outKeyCode)
+	bool BSInputDeviceManager::GetDeviceKeyCodeFromID(INPUT_DEVICE a_device, std::uint32_t a_key, uint32_t& a_outKeyCode)
 	{
-		auto device = devices[stl::to_underlying(a_device)];
-		return device && device->GetMappedKeycode(a_key, a_outKeyCode);
+		auto device = GetDevices()[std::to_underlying(a_device)];
+		return device && device->GetKeyCodeFromID(a_key, a_outKeyCode);
 	}
 
 	void BSInputDeviceManager::ProcessGamepadEnabledChange()
@@ -105,37 +114,41 @@ namespace RE
 		}
 	}
 
-	void BSInputDeviceManager::ReinitializeMouse()
+	void BSInputDeviceManager::ReinitializeMouse(bool a_backgroundMouse)
 	{
 		auto mouse = GetMouse();
 		if (mouse) {
-			mouse->Reinitialize();
+			mouse->Reinitialize(a_backgroundMouse);
 		}
 	}
 
 	void BSInputDeviceManager::CreateInputDevices()
 	{
-		for (std::uint32_t i = 0; i < INPUT_DEVICE::kTotal; i++) {
-			devices[i] = BSInputDeviceFactory::CreateInputDevice(static_cast<INPUT_DEVICE>(i));
-			devices[i]->Initialize();
+		const auto slots = GetDevices();
+		for (std::uint32_t i = 0; i < slots.size(); i++) {
+			slots[i] = BSInputDeviceFactory::CreateInputDevice(static_cast<INPUT_DEVICE>(i));
+			// the factory returns null for the unused AE 1.7.99+ slots 3 and 4
+			if (slots[i]) {
+				slots[i]->Initialize();
+			}
 		}
 	}
 
 	void BSInputDeviceManager::ResetInputDevices()
 	{
-		for (std::uint32_t i = 0; i < INPUT_DEVICE::kTotal; i++) {
-			if (devices[i]) {
-				devices[i]->Reset();
+		for (auto* device : GetDevices()) {
+			if (device) {
+				device->ClearInputState();
 			}
 		}
 	}
 
 	void BSInputDeviceManager::DestroyInputDevices()
 	{
-		for (std::uint32_t i = 0; i < INPUT_DEVICE::kTotal; i++) {
-			if (devices[i]) {
-				devices[i]->Release();
-				BSInputDeviceFactory::DestroyInputDevice(devices[i]);
+		for (auto* device : GetDevices()) {
+			if (device) {
+				device->Shutdown();
+				BSInputDeviceFactory::DestroyInputDevice(device);
 			}
 		}
 	}
@@ -144,12 +157,24 @@ namespace RE
 	void BSInputDeviceManager::PollInputDevices(float a_secsSinceLastFrame)
 	{
 		// Calls Process() on each device
-		// Calls ControlMap::sub_140C11600(InputEvent*)
-		// Calls Rumble::Update_140C10860(float secsSinceLastFrame)
+		// Calls ControlMap::ProcessButtonEvent(ButtonEvent*)
+		// Calls Rumble::Update(float secsSinceLastFrame)
 		// Emits the last InputEvent
 		// resets the global BSInputEventQueue
 		using func_t = decltype(&BSInputDeviceManager::PollInputDevices);
-		REL::Relocation<func_t> func{ RELOCATION_ID(67315, 68617) };
+		static REL::Relocation<func_t> func{ RELOCATION_ID(67315, 68617) };
 		return func(this, a_secsSinceLastFrame);
+	}
+
+	void BSInputDeviceManager::RefreshVRControllerDevices()
+	{
+#if defined(ENABLE_SKYRIM_VR)
+		if SKYRIM_REL_VR_CONSTEXPR (!REL::Module::IsVR()) {
+			return;
+		}
+		using func_t = decltype(&BSInputDeviceManager::RefreshVRControllerDevices);
+		static REL::Relocation<func_t> func{ REL::Offset(0xC51D30) };
+		return func(this);
+#endif
 	}
 }

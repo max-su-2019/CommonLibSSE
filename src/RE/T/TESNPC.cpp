@@ -52,7 +52,7 @@ namespace RE
 	void TESNPC::ChangeHeadPart(BGSHeadPart* a_target)
 	{
 		using func_t = decltype(&TESNPC::ChangeHeadPart);
-		REL::Relocation<func_t> func{ Offset::TESNPC::ChangeHeadPart };
+		static REL::Relocation<func_t> func{ RELOCATION_ID(24246, 24750) };
 		return func(this, a_target);
 	}
 
@@ -70,11 +70,11 @@ namespace RE
 	BGSHeadPart** TESNPC::GetBaseOverlays() const
 	{
 		using func_t = decltype(&TESNPC::GetBaseOverlays);
-		REL::Relocation<func_t> func{ Offset::TESNPC::GetBaseOverlays };
+		static REL::Relocation<func_t> func{ RELOCATION_ID(24275, 24791) };
 		return func(this);
 	}
 
-	const float TESNPC::GetBaseScale() const
+	float TESNPC::GetBaseScale() const
 	{
 		if (race) {
 			return race->data.height[GetSex()];
@@ -98,6 +98,13 @@ namespace RE
 	SEX TESNPC::GetSex() const
 	{
 		return IsFemale() ? SEX::kFemale : SEX::kMale;
+	}
+
+	Actor* TESNPC::GetUniqueActor()
+	{
+		using func_t = decltype(&TESNPC::GetUniqueActor);
+		static REL::Relocation<func_t> func{ RELOCATION_ID(24180, 24684) };
+		return func(this);
 	}
 
 	BGSHeadPart* TESNPC::GetCurrentHeadPartByType(HeadPartType a_type)
@@ -150,7 +157,7 @@ namespace RE
 	std::uint32_t TESNPC::GetNumBaseOverlays() const
 	{
 		using func_t = decltype(&TESNPC::GetNumBaseOverlays);
-		REL::Relocation<func_t> func{ Offset::TESNPC::GetNumBaseOverlays };
+		static REL::Relocation<func_t> func{ RELOCATION_ID(24276, 24792) };
 		return func(this);
 	}
 
@@ -204,8 +211,20 @@ namespace RE
 	bool TESNPC::HasOverlays()
 	{
 		using func_t = decltype(&TESNPC::HasOverlays);
-		REL::Relocation<func_t> func{ Offset::TESNPC::HasOverlays };
+		static REL::Relocation<func_t> func{ RELOCATION_ID(24274, 24790) };
 		return func(this);
+	}
+
+	bool TESNPC::InitWornObject(TESObjectREFR* a_ref, const BSTSmartPointer<BipedAnim>& a_bipedAnim, InventoryEntryData* a_entry)
+	{
+		using func_t = decltype(&TESNPC::InitWornObject);
+		static REL::Relocation<func_t> func{ RELOCATION_ID(24232, 24736) };
+		return func(this, a_ref, a_bipedAnim, a_entry);
+	}
+
+	bool TESNPC::IsInClass(TESClass* a_class) const
+	{
+		return npcClass ? npcClass == a_class : false;
 	}
 
 	bool TESNPC::IsInFaction(TESFaction* a_faction) const
@@ -267,7 +286,7 @@ namespace RE
 	void TESNPC::SetSkinFromTint(NiColorA* a_result, TintMask* a_tintMask, bool a_fromTint)
 	{
 		using func_t = decltype(&TESNPC::SetSkinFromTint);
-		REL::Relocation<func_t> func{ Offset::TESNPC::SetSkinFromTint };
+		static REL::Relocation<func_t> func{ RELOCATION_ID(24206, 24710) };
 		return func(this, a_result, a_tintMask, a_fromTint);
 	}
 
@@ -280,7 +299,7 @@ namespace RE
 	void TESNPC::UpdateNeck(BSFaceGenNiNode* a_faceNode)
 	{
 		using func_t = decltype(&TESNPC::UpdateNeck);
-		REL::Relocation<func_t> func{ Offset::TESNPC::UpdateNeck };
+		static REL::Relocation<func_t> func{ RELOCATION_ID(24207, 24711) };
 		return func(this, a_faceNode);
 	}
 }

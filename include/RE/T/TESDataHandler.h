@@ -1,13 +1,17 @@
 #pragma once
 
+#include <atomic>
+
 #include "RE/B/BSPointerHandle.h"
+#include "RE/B/BSSimpleList.h"
 #include "RE/B/BSTArray.h"
-#include "RE/B/BSTList.h"
 #include "RE/B/BSTSingleton.h"
 #include "RE/F/FormTypes.h"
+#include "RE/I/InventoryChanges.h"
 #include "RE/N/NiTArray.h"
 #include "RE/N/NiTList.h"
 #include "RE/T/TESForm.h"
+#include "REL/RuntimeDataAccessors.h"
 
 namespace RE
 {
@@ -38,7 +42,19 @@ namespace RE
 	class TESDataHandler : public BSTSingletonSDM<TESDataHandler>
 	{
 	public:
-		static TESDataHandler* GetSingleton();
+		inline static std::atomic<RE::TESFileCollection*> VRcompiledFileCollection{ nullptr };  // used by SkyrimVRESL to store pointer to VR version
+		static TESDataHandler*                            GetSingleton(bool a_VRESL = true);
+		[[nodiscard]] static TESFileCollection*           GetVRCompiledFileCollection(bool a_allowRefresh = true) noexcept;
+
+		[[nodiscard]] static inline bool HasValidVRCompiledFileCollection(const TESFileCollection* a_collection) noexcept
+		{
+			if (!a_collection) {
+				return false;
+			}
+
+			const auto address = reinterpret_cast<std::uintptr_t>(a_collection);
+			return address > 0x10000 && (address % alignof(TESFileCollection) == 0);
+		}
 
 		bool AddFormToDataHandler(TESForm* a_form);
 
@@ -63,7 +79,10 @@ namespace RE
 		const TESFile*               LookupLoadedLightModByIndex(std::uint16_t a_index);
 		std::optional<std::uint16_t> GetLoadedLightModIndex(std::string_view a_modName);
 
-		bool IsGeneratedID(FormID a_formID);
+		TESWorldSpace* GetExtCellDataFromFileByEditorID(const char* a_cellID, std::int32_t& a_outX, std::int32_t& a_outY);
+
+		bool   IsGeneratedID(FormID a_formID);
+		FormID GetNextID();
 
 		BSTArray<TESForm*>& GetFormArray(FormType a_formType);
 		template <class T>
@@ -71,6 +90,7 @@ namespace RE
 
 		ObjectRefHandle CreateReferenceAtLocation(TESBoundObject* a_base, const NiPoint3& a_location, const NiPoint3& a_rotation, TESObjectCELL* a_targetCell, TESWorldSpace* a_selfWorldSpace, TESObjectREFR* a_alreadyCreatedRef, BGSPrimitive* a_primitive, const ObjectRefHandle& a_linkedRoomRefHandle, bool a_forcePersist, bool a_arg11);
 
+		// Common runtime flags shared by SE/AE and VR (at different offsets)
 		struct RUNTIME_DATA
 		{
 #define RUNTIME_DATA_CONTENT \
@@ -88,20 +108,17 @@ namespace RE
 			RUNTIME_DATA_CONTENT
 		};
 
-		[[nodiscard]] inline RUNTIME_DATA& GetGeometryRuntimeData() noexcept
-		{
-			return REL::RelocateMember<RUNTIME_DATA>(this, 0xDA0, 0x1570);
-		}
+		// Common trailing members shared by SE/AE and VR (at different offsets)
+#define TRAILING_MEMBERS_CONTENT                                           \
+	TESRegionDataManager* regionDataManager; /* DB0 (SE/AE) / 1580 (VR) */ \
+	InventoryChanges*     merchantInventory; /* DB8 (SE/AE) / 1588 (VR) */
 
-		[[nodiscard]] inline const RUNTIME_DATA& GetGeometryRuntimeData() const noexcept
-		{
-			return REL::RelocateMember<RUNTIME_DATA>(this, 0xDA0, 0x1570);
-		}
-
+		RUNTIME_DATA_ACCESSOR_EX(RUNTIME_DATA, GetGeometryRuntimeData, 0xDA0, 0x1570);
 		[[nodiscard]] inline TESFile** GetLoadedMods() noexcept
 		{
 			if SKYRIM_REL_CONSTEXPR (REL::Module::IsVR()) {
-				return &REL::RelocateMember<TESFile*>(this, 0x0, 0xD78);
+				const auto collection = GetVRCompiledFileCollection();
+				return !HasValidVRCompiledFileCollection(collection) ? &REL::RelocateMember<TESFile*>(this, 0x0, 0xD78) : const_cast<TESFile**>(collection->files.data());
 			} else {
 				return REL::RelocateMember<TESFileCollection>(this, 0xD70, 0).files.data();
 			}
@@ -110,7 +127,8 @@ namespace RE
 		[[nodiscard]] inline const TESFile* const* GetLoadedMods() const noexcept
 		{
 			if SKYRIM_REL_CONSTEXPR (REL::Module::IsVR()) {
-				return &REL::RelocateMember<const TESFile*>(this, 0x0, 0xD78);
+				const auto collection = GetVRCompiledFileCollection();
+				return !HasValidVRCompiledFileCollection(collection) ? &REL::RelocateMember<const TESFile*>(this, 0x0, 0xD78) : collection->files.data();
 			} else {
 				return REL::RelocateMember<const TESFileCollection>(this, 0xD70, 0).files.data();
 			}
@@ -119,7 +137,8 @@ namespace RE
 		[[nodiscard]] inline std::uint8_t GetLoadedModCount() const noexcept
 		{
 			if SKYRIM_REL_CONSTEXPR (REL::Module::IsVR()) {
-				return static_cast<std::uint8_t>(REL::RelocateMember<std::uint32_t>(this, 0x0, 0xD70));
+				const auto collection = GetVRCompiledFileCollection();
+				return static_cast<std::uint8_t>(!HasValidVRCompiledFileCollection(collection) ? REL::RelocateMember<std::uint32_t>(this, 0x0, 0xD70) : collection->files.size());
 			} else {
 				return static_cast<std::uint8_t>(REL::RelocateMember<const TESFileCollection>(this, 0xD70, 0).files.size());
 			}
@@ -128,7 +147,8 @@ namespace RE
 		[[nodiscard]] inline TESFile** GetLoadedLightMods() noexcept
 		{
 			if SKYRIM_REL_CONSTEXPR (REL::Module::IsVR()) {
-				return nullptr;
+				const auto collection = GetVRCompiledFileCollection();
+				return !HasValidVRCompiledFileCollection(collection) ? nullptr : const_cast<TESFile**>(collection->smallFiles.data());
 			} else {
 				return REL::RelocateMember<TESFileCollection>(this, 0xD70, 0).smallFiles.data();
 			}
@@ -137,39 +157,56 @@ namespace RE
 		[[nodiscard]] inline const TESFile* const* GetLoadedLightMods() const noexcept
 		{
 			if SKYRIM_REL_CONSTEXPR (REL::Module::IsVR()) {
-				return nullptr;
+				const auto collection = GetVRCompiledFileCollection();
+				return !HasValidVRCompiledFileCollection(collection) ? nullptr : collection->smallFiles.data();
 			} else {
 				return REL::RelocateMember<const TESFileCollection>(this, 0xD70, 0).smallFiles.data();
 			}
 		}
 
-		[[nodiscard]] inline std::uint8_t GetLoadedLightModCount() const noexcept
+		[[nodiscard]] inline std::uint16_t GetLoadedLightModCount() const noexcept
 		{
 			if SKYRIM_REL_CONSTEXPR (REL::Module::IsVR()) {
-				return 0;
+				const auto collection = GetVRCompiledFileCollection();
+				return (!HasValidVRCompiledFileCollection(collection)) ? 0 : static_cast<std::uint16_t>(collection->smallFiles.size());
 			} else {
-				return static_cast<std::uint8_t>(REL::RelocateMember<const TESFileCollection>(this, 0xD70, 0).smallFiles.size());
+				return static_cast<std::uint16_t>(REL::RelocateMember<const TESFileCollection>(this, 0xD70, 0).smallFiles.size());
 			}
 		}
 
-		[[nodiscard]] inline TESRegionDataManager* GetRegionDataManager() noexcept
+		RUNTIME_DATA_ACCESSOR_EX(std::uint8_t, GetGameSettingsLoadState, 0xDAA, 0x157A)
+
+		RUNTIME_DATA_POINTER_ACCESSOR_EX(TESRegionDataManager*, GetRegionDataManager, 0xDB0, 0x1580);
+
+		RUNTIME_DATA_POINTER_ACCESSOR_EX(InventoryChanges*, GetMerchantInventory, 0xDB8, 0x1588);
+
+		// Destroys and frees a_file when found.
+		bool RemoveFile(TESFile* a_file)
 		{
-			return REL::RelocateMember<TESRegionDataManager*>(this, 0xDB0, 0x1580);
+			using func_t = bool(TESDataHandler*, TESFile*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(13633, 13736) };
+			return func(this, a_file);
 		}
 
-		[[nodiscard]] inline const TESRegionDataManager* GetRegionDataManager() const noexcept
+		void UnregisterArchive(const BSFixedString& a_name)
 		{
-			return REL::RelocateMember<TESRegionDataManager*>(this, 0xDB0, 0x1580);
+			using func_t = void(TESDataHandler*, const BSFixedString&);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(13664, 13774) };
+			func(this, a_name);
 		}
 
-		[[nodiscard]] inline InventoryChanges* GetMerchantInventory() noexcept
+		void InitWorldSpacePersistentCells()
 		{
-			return REL::RelocateMember<InventoryChanges*>(this, 0xDB8, 0x1588);
+			using func_t = void(TESDataHandler*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(20096, 20544) };
+			func(this);
 		}
 
-		[[nodiscard]] inline const InventoryChanges* GetMerchantInventory() const noexcept
+		void InitFactionReactions()
 		{
-			return REL::RelocateMember<InventoryChanges*>(this, 0xDB8, 0x1588);
+			using func_t = void(TESDataHandler*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(24022, 24527) };
+			func(this);
 		}
 
 		// members
@@ -177,7 +214,7 @@ namespace RE
 		std::uint16_t                     pad002;                                         // 002
 		std::uint32_t                     pad004;                                         // 004
 		TESObjectList*                    objectList;                                     // 008
-		BSTArray<TESForm*>                formArrays[stl::to_underlying(FormType::Max)];  // 010
+		BSTArray<TESForm*>                formArrays[std::to_underlying(FormType::Max)];  // 010
 		TESRegionList*                    regionList;                                     // D00
 		NiTPrimitiveArray<TESObjectCELL*> interiorCells;                                  // D08
 		NiTPrimitiveArray<BGSAddonNode*>  addonNodes;                                     // D20
@@ -186,22 +223,23 @@ namespace RE
 		std::uint32_t                     padD54;                                         // D54
 		TESFile*                          activeFile;                                     // D58
 		BSSimpleList<TESFile*>            files;                                          // D60
-#ifndef ENABLE_SKYRIM_VR
+#if !defined(SKYRIM_CROSS_VR)
+#	if defined(EXCLUSIVE_SKYRIM_FLAT)
 		TESFileCollection compiledFileCollection;  // D70
 		RUNTIME_DATA_CONTENT
-		std::uint8_t          unkDAA;             // DAA
-		std::uint8_t          padDAB;             // DAB
-		std::uint32_t         padDAC;             // DAC
-		TESRegionDataManager* regionDataManager;  // DB0
-		InventoryChanges*     merchantInventory;  // DB8
-#elif !defined(ENABLE_SKYRIM_AE) && !defined(ENABLE_SKYRIM_SE)
-		std::uint32_t loadedModCount;    // D70
+		std::uint8_t  gameSettingsLoadState;  // DAA
+		std::uint8_t  padDAB;                 // DAB
+		std::uint32_t padDAC;                 // DAC
+		TRAILING_MEMBERS_CONTENT
+#	elif defined(EXCLUSIVE_SKYRIM_VR)
+		std::uint32_t loadedModCount;    // D70 this should be avoided if SkyrimVRESL is available
 		std::uint32_t pad14;             // D74
-		TESFile*      loadedMods[0xFF];  // D78
+		TESFile*      loadedMods[0xFF];  // D78 this should be avoided if SkyrimVRESL is available
 		RUNTIME_DATA_CONTENT
-		std::uint8_t          pad157B[5];         // 157B
-		TESRegionDataManager* regionDataManager;  // 1580
-		InventoryChanges*     merchantInventory;  // 1588
+		std::uint8_t gameSettingsLoadState;  // 157A
+		std::uint8_t pad157B[4];             // 157B
+		TRAILING_MEMBERS_CONTENT
+#	endif
 #endif
 	};
 
@@ -233,3 +271,6 @@ namespace RE
 		return reinterpret_cast<BSTArray<T*>&>(GetFormArray(T::FORMTYPE));
 	}
 }
+
+#undef RUNTIME_DATA_CONTENT
+#undef TRAILING_MEMBERS_CONTENT

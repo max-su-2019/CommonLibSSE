@@ -6,6 +6,8 @@
 #include "RE/E/ExtraDataTypes.h"
 #include "RE/E/ExtraFlags.h"
 #include "RE/E/ExtraLevCreaModifier.h"
+#include "RE/E/ExtraWorn.h"
+#include "RE/E/ExtraWornLeft.h"
 #include "RE/F/FormTypes.h"
 #include "RE/M/MemoryManager.h"
 #include "RE/N/NiPoint3.h"
@@ -13,6 +15,8 @@
 
 namespace RE
 {
+	class CellMopp;
+	class DialogueItem;
 	class InventoryChanges;
 	class TESBoundObject;
 
@@ -38,16 +42,32 @@ namespace RE
 
 		[[nodiscard]] const PresenceBitfield*& GetPresence() const noexcept;
 
-#ifndef ENABLE_SKYRIM_AE
-		~BaseExtraList();  // 00, virtual on AE 1.6.629 and later.
+		// Cross-runtime builds take the virtual-dtor branch below: members sit 8 bytes higher
+		// than on SE/VR, with the same total size.
+#if defined(EXCLUSIVE_SKYRIM_SE) || defined(EXCLUSIVE_SKYRIM_VR)
+		~BaseExtraList();  // 00
+
+		TES_HEAP_REDEFINE_NEW();
 
 		// members
-		BSExtraData*      data = nullptr;      // 00, 08
-		PresenceBitfield* presence = nullptr;  // 08, 10
+		BSExtraData*      data = nullptr;      // 00
+		PresenceBitfield* presence = nullptr;  // 08
+#elif defined(EXCLUSIVE_SKYRIM_AE)
+		// AE 1.6.629+ promoted ~BaseExtraList from non-virtual to virtual,
+		// adding a vtable pointer at offset 0 and shifting members by 8.
+		virtual ~BaseExtraList() = default;  // 00
+
+		TES_HEAP_REDEFINE_NEW();
+
+		// members
+		BSExtraData*      data = nullptr;      // 08
+		PresenceBitfield* presence = nullptr;  // 10
 #endif
 	};
-#ifndef ENABLE_SKYRIM_AE
+#if defined(EXCLUSIVE_SKYRIM_SE) || defined(EXCLUSIVE_SKYRIM_VR)
 	static_assert(sizeof(BaseExtraList) == 0x10);
+#elif defined(EXCLUSIVE_SKYRIM_AE)
+	static_assert(sizeof(BaseExtraList) == 0x18);
 #endif
 
 	class ExtraDataList
@@ -180,6 +200,7 @@ namespace RE
 		bool RemoveByType(ExtraDataType a_type);
 
 		BSExtraData*          Add(BSExtraData* a_toAdd);
+		void                  AddActivateRefChild(TESObjectREFR* a_childRef);
 		ObjectRefHandle       GetAshPileRef();
 		std::int32_t          GetCount() const;
 		const char*           GetDisplayName(TESBoundObject* a_baseObject);
@@ -190,12 +211,48 @@ namespace RE
 		TESForm*              GetOwner();
 		SOUL_LEVEL            GetSoulLevel() const;
 		ObjectRefHandle       GetTeleportLinkedDoor();
+		bool                  GetWorn() const;
+		bool                  HasQuestObjectAlias();
+		[[nodiscard]] bool    IsInventoryStackable(bool a_ignoreWorn) const;
+		void                  SetActivateParent(TESObjectREFR* a_parentRef, float a_delay);
 		void                  SetCount(std::uint16_t a_count);
+		void                  SetEnchantment(EnchantmentItem* a_enchantment, std::uint16_t a_chargeAmount, bool a_removeOnUnequip);
 		void                  SetEncounterZone(BGSEncounterZone* a_zone);
 		void                  SetExtraFlags(ExtraFlags::Flag a_flags, bool a_enable);
 		void                  SetInventoryChanges(InventoryChanges* a_changes);
+		void                  SetLevCreaModifier(LEV_CREA_MODIFIER a_modifier);
+		void                  SetLinkedRef(TESObjectREFR* a_targetRef, BGSKeyword* a_keyword);
+		void                  SetOverrideName(const char* a_name);
 		void                  SetOwner(TESForm* a_owner);
 		void                  SetStartingPosition(TESObjectREFR* a_refr, const NiPoint3& a_position, const NiPoint3& a_rotation, BGSLocation* a_location);
+
+		void RemoveSayToTopicInfo()
+		{
+			using func_t = void(ExtraDataList*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(11808, 11948) };
+			func(this);
+		}
+
+		DialogueItem* GetSayToTopicInfoItem()
+		{
+			using func_t = DialogueItem*(ExtraDataList*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(11766, 11912) };
+			return func(this);
+		}
+
+		void SetPackageStartLocation(TESWorldSpace* a_worldSpace, TESObjectCELL* a_cell, NiPoint3* a_position, float a_rotationZ)
+		{
+			using func_t = void(ExtraDataList*, TESWorldSpace*, TESObjectCELL*, NiPoint3*, float);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(11484, 11630) };
+			func(this, a_worldSpace, a_cell, a_position, a_rotationZ);
+		}
+
+		CellMopp* GetCellMopp()
+		{
+			using func_t = CellMopp*(ExtraDataList*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(11816, 11956) };
+			return func(this);
+		}
 
 	private:
 		[[nodiscard]] BSExtraData*     GetByTypeImpl(ExtraDataType a_type) const;
@@ -205,8 +262,10 @@ namespace RE
 
 		// members
 		BaseExtraList _extraData;  // 00
-#ifndef ENABLE_SKYRIM_AE
-		mutable BSReadWriteLock _lock;  // 10, 18; offset 18 only for AE versions .629 and later.
+#ifndef SKYRIM_CROSS_VR
+		mutable BSReadWriteLock _lock;  // 10 / 18 (AE 1.6.629+)
 #endif
 	};
+	// AE-exclusive (1.6.629+) has virtual BaseExtraList → 0x18 + lock = 0x20
+	STATIC_ASSERT_SIZE(ExtraDataList, 0x18, 0x20, 0x18);
 }

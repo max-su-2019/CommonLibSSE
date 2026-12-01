@@ -1,56 +1,196 @@
 cmake_minimum_required(VERSION 3.21)
 
-# singleton target across multiple projects
-if(TARGET CommonLibSSE)
-	return() 
+if(POLICY CMP0135)
+	cmake_policy(SET CMP0135 NEW)
 endif()
 
-# options if not defined
+if(TARGET CommonLibSSE)
+	return()
+endif()
+
+option(COMMONLIB_INI "Enable REX::INI settings support." OFF)
+option(COMMONLIB_JSON "Enable REX::JSON settings support." OFF)
+option(COMMONLIB_TOML "Enable REX::TOML settings support." OFF)
+option(COMMONLIB_RANDOM "Enable REX::TRandom support." OFF)
 option(SKSE_SUPPORT_XBYAK "Enables trampoline support for Xbyak." ON)
+option(SKSE_SUPPORT_PATCH_SAFETY "Validate Trampoline::write_branch patch sites land on instruction boundaries before writing (vendors hde64); logs and still writes on failure, never blocks." ON)
 option(ENABLE_SKYRIM_SE "Enable support for Skyrim SE in the dynamic runtime feature." ON)
 option(ENABLE_SKYRIM_AE "Enable support for Skyrim AE in the dynamic runtime feature." ON)
 option(ENABLE_SKYRIM_VR "Enable support for Skyrim VR in the dynamic runtime feature." ON)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+	set(COMMONLIB_BUILD_TESTS_DEFAULT ON)
+else()
+	set(COMMONLIB_BUILD_TESTS_DEFAULT OFF)
+endif()
+option(BUILD_TESTS "Enable building of the unit tests." ${COMMONLIB_BUILD_TESTS_DEFAULT})
+message("Options:")
+message("\tEnable Xbyak: ${SKSE_SUPPORT_XBYAK}")
+message("\tEnable Patch Safety Checks: ${SKSE_SUPPORT_PATCH_SAFETY}")
+message("\tEnable Skyrim SE: ${ENABLE_SKYRIM_SE}")
+message("\tEnable Skyrim AE: ${ENABLE_SKYRIM_AE}")
+message("\tEnable Skyrim VR: ${ENABLE_SKYRIM_VR}")
+message("\tBuild Tests: ${BUILD_TESTS}")
 
-# ensure runtime
 if(NOT ENABLE_SKYRIM_SE AND NOT ENABLE_SKYRIM_AE AND NOT ENABLE_SKYRIM_VR)
 	message(FATAL_ERROR "At least one Skyrim runtime must be supported by the CommonLibSSE build.")
 endif()
 
-# standards & flags
-set(CMAKE_CXX_STANDARD 23)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
-set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_DEBUF OFF)
-set_property(GLOBAL PROPERTY USE_FOLDERS ON)
-set(CMAKE_TOOLCHAIN_FILE "$ENV{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake" CACHE FILEPATH "")
-
-# info
 project(
 	CommonLibSSE
 	LANGUAGES CXX
-	VERSION 3.7.0
+	VERSION 17.0.0
 )
 
+include(CheckIPOSupported)
 include(GNUInstallDirs)
 
-# out-of-source builds only
-if(${PROJECT_SOURCE_DIR} STREQUAL ${PROJECT_BINARY_DIR})
-	message(FATAL_ERROR "In-source builds are not allowed.")
+if("${PROJECT_SOURCE_DIR}" STREQUAL "${PROJECT_BINARY_DIR}")
+	message(FATAL_ERROR "in-source builds are not allowed")
 endif()
 
-# dependencies
-find_package(binary_io CONFIG REQUIRED)
-find_package(fmt CONFIG REQUIRED)
 find_package(spdlog CONFIG REQUIRED)
 find_path(RAPIDCSV_INCLUDE_DIRS "rapidcsv.h")
+find_package(directxtk CONFIG REQUIRED)
+if(SKSE_SUPPORT_XBYAK)
+	find_package(xbyak CONFIG REQUIRED)
+endif()
 
-# source files
-execute_process(COMMAND powershell -ExecutionPolicy Bypass -File "${CMAKE_CURRENT_SOURCE_DIR}/!Update.ps1" "SOURCEGEN" "${PROJECT_VERSION}" "${CMAKE_CURRENT_BINARY_DIR}")
-include(${CMAKE_CURRENT_BINARY_DIR}/sourcelist.cmake)
+# Prefer a published prebuilt binary over a ~16-min source compile (clean release tag,
+# in CI or with COMMONLIB_PREBUILT / COMMONLIB_PREBUILT_DIR) — see cmake/Prebuilt.cmake.
+# Runs inside the consumer's add_subdirectory build, so the IMPORTED target points at the
+# bundle's local paths — no install/export and none of the relocatability that find_package
+# would require. Falls through to the source build on anything unsafe.
+include(cmake/Prebuilt.cmake)
+commonlib_resolve_prebuilt(COMMONLIB_PREBUILT_RESOLVED)
+if(COMMONLIB_PREBUILT_RESOLVED)
+	message(STATUS "CommonLibSSE: linking prebuilt binary from ${COMMONLIB_PREBUILT_RESOLVED}")
+	add_library("${PROJECT_NAME}" STATIC IMPORTED GLOBAL)
+	# Pin the lib to Release and map the other release-like configs onto it. Point Debug at a
+	# non-existent sentinel rather than nothing: a multi-config generator validates every config
+	# at generate time, so an empty Debug map fails the whole configure — the sentinel keeps
+	# generate happy while making a Debug *build* fail loudly with a self-documenting name (the
+	# Release-only bundle can't serve Debug; build it from source).
+	set_target_properties(
+		"${PROJECT_NAME}" PROPERTIES
+		IMPORTED_CONFIGURATIONS "RELEASE;DEBUG"
+		IMPORTED_LOCATION_RELEASE "${COMMONLIB_PREBUILT_RESOLVED}/lib/CommonLibSSE.lib"
+		IMPORTED_LOCATION_DEBUG "${COMMONLIB_PREBUILT_RESOLVED}/lib/CommonLibSSE-debug-build-from-source.lib"
+		MAP_IMPORTED_CONFIG_RELWITHDEBINFO Release
+		MAP_IMPORTED_CONFIG_MINSIZEREL Release
+	)
+	add_library("${PROJECT_NAME}::${PROJECT_NAME}" ALIAS "${PROJECT_NAME}")
+
+	target_compile_features("${PROJECT_NAME}" INTERFACE cxx_std_23)
+	target_include_directories(
+		"${PROJECT_NAME}" INTERFACE
+		"${COMMONLIB_PREBUILT_RESOLVED}/include"
+		"${COMMONLIB_PREBUILT_RESOLVED}/extern/openvr/headers"
+	)
+	# Skyrim runtime set is layout-critical and required by the resolver, so define it
+	# unconditionally to match the lib.
+	target_compile_definitions(
+		"${PROJECT_NAME}" INTERFACE
+		WINVER=0x0601
+		_WIN32_WINNT=0x0601
+		ENABLE_SKYRIM_SE=1
+		ENABLE_SKYRIM_AE=1
+		ENABLE_SKYRIM_VR=1
+		HAS_SKYRIM_MULTI_TARGETING=1
+	)
+	# The lib bakes every REX config + xbyak, but they're additive — expose only the ones the
+	# consumer opted into, so it gets exactly the API (and headers) it asked for.
+	foreach(_feature INI JSON TOML RANDOM)
+		if(COMMONLIB_${_feature})
+			target_compile_definitions("${PROJECT_NAME}" INTERFACE COMMONLIB_OPTION_${_feature}=1)
+		endif()
+	endforeach()
+	if(SKSE_SUPPORT_XBYAK)
+		target_compile_definitions("${PROJECT_NAME}" INTERFACE SKSE_SUPPORT_XBYAK=1)
+		target_link_libraries("${PROJECT_NAME}" INTERFACE xbyak::xbyak)
+	endif()
+	if(MSVC)
+		target_compile_options(
+			"${PROJECT_NAME}" INTERFACE
+			/Zc:preprocessor
+			/wd4005 /wd4061 /wd4068 /wd4200 /wd4201 /wd4265 /wd4266 /wd4371
+			/wd4514 /wd4582 /wd4583 /wd4623 /wd4625 /wd4626 /wd4702 /wd4710
+			/wd4711 /wd4820 /wd4996 /wd5026 /wd5027 /wd5045 /wd5053 /wd5204 /wd5220
+		)
+	endif()
+	target_link_libraries(
+		"${PROJECT_NAME}" INTERFACE
+		"${COMMONLIB_PREBUILT_RESOLVED}/lib/commonlib-shared.lib"
+		spdlog::spdlog
+		Microsoft::DirectXTK
+		advapi32.lib
+		bcrypt.lib
+		D3D11.lib
+		d3dcompiler.lib
+		dbghelp.lib
+		DXGI.lib
+		ole32.lib
+		shell32.lib
+		user32.lib
+		version.lib
+		ws2_32.lib
+		"${COMMONLIB_PREBUILT_RESOLVED}/lib/openvr_api.lib"
+	)
+	include(cmake/CommonLibSSE.cmake)  # add_commonlibsse_plugin() helper for consumers
+	return()
+endif()
+
+set(COMMONLIB_SHARED_FROM_FETCHCONTENT FALSE)
+find_package(commonlib-shared QUIET CONFIG)
+if(commonlib-shared_FOUND)
+	include(cmake/CommonLibSharedOptions.cmake)
+	get_target_property(_commonlib_shared_definitions commonlib-shared::commonlib-shared INTERFACE_COMPILE_DEFINITIONS)
+	commonlib_missing_shared_options("${_commonlib_shared_definitions}" _commonlib_missing_features)
+	if(_commonlib_missing_features)
+		message(FATAL_ERROR
+			"The installed commonlib-shared was built without: ${_commonlib_missing_features}. "
+			"Enable these features in the vcpkg manifest (in this repository, "
+			"-DVCPKG_MANIFEST_FEATURES=\"${_commonlib_missing_features}\"), or turn off the matching "
+			"COMMONLIB_* options.")
+	endif()
+else()
+	include(cmake/CommonLibShared.cmake)
+endif()
+
+include(cmake/sourcelist.cmake)
+include(cmake/testlist.cmake)
+
+if(SKSE_SUPPORT_PATCH_SAFETY)
+	# hde64 has no vcpkg port -- vendor MinHook's 3-file instruction-length decoder directly.
+	# LANGUAGE C (set below) needs an explicit enable_language(C), or Ninja-based
+	# generators fail at generate time (the VS generator tolerates the omission).
+	enable_language(C)
+	include(FetchContent)
+	FetchContent_Declare(
+		hde64
+		URL "https://codeload.github.com/TsudaKageyu/minhook/tar.gz/refs/tags/v1.3.4"
+		URL_HASH "SHA256=1aebeae4ca898330c507860acc2fca2eb335fe446a3a2b8444c3bf8b2660a14e"
+		# Populate source only -- MinHook's own root CMakeLists.txt would otherwise add
+		# its full hooking library as a subdirectory/target, which we don't want.
+		SOURCE_SUBDIR src/hde
+	)
+	FetchContent_MakeAvailable(hde64)
+endif()
+
 source_group(
 	TREE "${CMAKE_CURRENT_SOURCE_DIR}"
 	FILES ${SOURCES}
 )
+
+# CI and the prebuilt bundles pass -DCOMMONLIB_ENABLE_IPO=OFF: a bundle holding /GL objects
+# links only with the exact toolset that built it.
+option(COMMONLIB_ENABLE_IPO "Enable interprocedural (link-time) optimization for Release builds" ON)
+
+if(COMMONLIB_ENABLE_IPO)
+	check_ipo_supported(RESULT USE_IPO OUTPUT IPO_OUTPUT)
+	if(USE_IPO)
+		set(CMAKE_INTERPROCEDURAL_OPTIMIZATION "$<$<CONFIG:RELEASE>:ON>")
+	endif()
+endif()
 
 add_library(
 	"${PROJECT_NAME}"
@@ -61,83 +201,194 @@ add_library(
 )
 
 add_library("${PROJECT_NAME}::${PROJECT_NAME}" ALIAS "${PROJECT_NAME}")
+include(cmake/CommonLibSSE.cmake)
+
+if(DEFINED GROUP)
+	set_target_properties("${PROJECT_NAME}" PROPERTIES FOLDER "${GROUP}")
+endif()
 
 target_compile_definitions(
 	"${PROJECT_NAME}"
 	PUBLIC
-		WINVER=0x0601	# windows 7, minimum supported version by skyrim special edition
-		_WIN32_WINNT=0x0601
-		"$<$<BOOL:${SKSE_SUPPORT_XBYAK}>:SKSE_SUPPORT_XBYAK=1>"
-		"$<$<BOOL:${ENABLE_SKYRIM_SE}>:ENABLE_SKYRIM_SE=1>"
-		"$<$<BOOL:${ENABLE_SKYRIM_AE}>:ENABLE_SKYRIM_AE=1>"
-		"$<$<BOOL:${ENABLE_SKYRIM_VR}>:ENABLE_SKYRIM_VR=1>"
-		HAS_SKYRIM_MULTI_TARGETING=1
+	WINVER=0x0601 # windows 7, minimum supported version by skyrim special edition
+	_WIN32_WINNT=0x0601
+	"$<$<BOOL:${SKSE_SUPPORT_XBYAK}>:SKSE_SUPPORT_XBYAK=1>"
+	"$<$<BOOL:${SKSE_SUPPORT_PATCH_SAFETY}>:SKSE_SUPPORT_PATCH_SAFETY=1>"
+	"$<$<BOOL:${ENABLE_SKYRIM_SE}>:ENABLE_SKYRIM_SE=1>"
+	"$<$<BOOL:${ENABLE_SKYRIM_AE}>:ENABLE_SKYRIM_AE=1>"
+	"$<$<BOOL:${ENABLE_SKYRIM_VR}>:ENABLE_SKYRIM_VR=1>"
+	"$<$<AND:$<BOOL:${ENABLE_SKYRIM_SE}>,$<BOOL:${ENABLE_SKYRIM_AE}>>:HAS_SKYRIM_MULTI_TARGETING=1>"
+	"$<$<AND:$<BOOL:${ENABLE_SKYRIM_SE}>,$<BOOL:${ENABLE_SKYRIM_VR}>>:HAS_SKYRIM_MULTI_TARGETING=1>"
+	"$<$<AND:$<BOOL:${ENABLE_SKYRIM_AE}>,$<BOOL:${ENABLE_SKYRIM_VR}>>:HAS_SKYRIM_MULTI_TARGETING=1>"
 )
 
-if (MSVC)
+# PRIVATE: only REL::Module's embedded license notice reads this, so it stays out of the
+# consumer-visible PUBLIC definitions above to avoid macro collisions.
+target_compile_definitions(
+	"${PROJECT_NAME}"
+	PRIVATE
+	"COMMONLIB_VERSION=\"${PROJECT_VERSION}\""
+)
+
+target_compile_features(
+	"${PROJECT_NAME}"
+	PUBLIC
+	cxx_std_23
+)
+
+if(MSVC)
 	target_compile_options(
 		"${PROJECT_NAME}"
 		PUBLIC
-			/bigobj # support large object file format
-			/utf-8  # assume UTF-8 sources even without a BOM
+		/bigobj
+		/utf-8
 
-			# warnings -> errors
-			/we4715	# 'function' : not all control paths return a value
+		# Enhanced debug information for optimized code (includes all type info in PDB for RE/debugging)
+		"$<$<CONFIG:Debug>:/Zo>"
 
-			# disable warnings
-			/wd4005 # macro redefinition
-			/wd4061 # enumerator 'identifier' in switch of enum 'enumeration' is not explicitly handled by a case label
-			/wd4068 # unknown pragma
-			/wd4200 # nonstandard extension used : zero-sized array in struct/union
-			/wd4201 # nonstandard extension used : nameless struct/union
-			/wd4265 # 'type': class has virtual functions, but its non-trivial destructor is not virtual; instances of this class may not be destructed correctly
-			/wd4266 # 'function' : no override available for virtual member function from base 'type'; function is hidden
-			/wd4267 # 'var' : conversion from 'size_t' to 'type', possible loss of data
-			/wd4371 # 'classname': layout of class may have changed from a previous version of the compiler due to better packing of member 'member'
-			/wd4514 # 'function' : unreferenced inline function has been removed
-			/wd4582 # 'type': constructor is not implicitly called
-			/wd4583 # 'type': destructor is not implicitly called
-			/wd4623 # 'derived class' : default constructor was implicitly defined as deleted because a base class default constructor is inaccessible or deleted
-			/wd4625 # 'derived class' : copy constructor was implicitly defined as deleted because a base class copy constructor is inaccessible or deleted
-			/wd4626 # 'derived class' : assignment operator was implicitly defined as deleted because a base class assignment operator is inaccessible or deleted
-			/wd4710 # 'function' : function not inlined
-			/wd4711 # function 'function' selected for inline expansion
-			/wd4820 # 'bytes' bytes padding added after construct 'member_name'
-			/wd5026 # 'type': move constructor was implicitly defined as deleted
-			/wd5027 # 'type': move assignment operator was implicitly defined as deleted
-			/wd5045 # Compiler will insert Spectre mitigation for memory load if /Qspectre switch specified
-			/wd5053 # support for 'explicit(<expr>)' in C++17 and earlier is a vendor extension
-			/wd5204 # 'type-name': class has virtual functions, but its trivial destructor is not virtual; instances of objects derived from this class may not be destructed correctly
-			/wd5220 # 'member': a non-static data member with a volatile qualified type no longer implies that compiler generated copy / move constructors and copy / move assignment operators are not trivial
+		# Standards conformance
+		"$<$<CXX_COMPILER_ID:MSVC>:/Zc:preprocessor>" # Enable conforming preprocessor (required for STATIC_ASSERT_SIZE variadic macro); clang-cl is conforming and rejects it
+
+		# disable warnings
+		"$<$<CONFIG:Debug>:/wd4702>" # unreachable code: debug builds don't optimize away compile-time conditionals
+		/wd4005 # macro redefinition
+		/wd4061 # enumerator 'identifier' in switch of enum 'enumeration' is not explicitly handled by a case label
+		/wd4068 # unknown pragma
+		/wd4200 # nonstandard extension used : zero-sized array in struct/union
+		/wd4201 # nonstandard extension used : nameless struct/union
+		/wd4265 # 'type': class has virtual functions, but its non-trivial destructor is not virtual; instances of this class may not be destructed correctly
+		/wd4266 # 'function' : no override available for virtual member function from base 'type'; function is hidden
+		/wd4371 # 'classname': layout of class may have changed from a previous version of the compiler due to better packing of member 'member'
+		/wd4514 # 'function' : unreferenced inline function has been removed
+		/wd4582 # 'type': constructor is not implicitly called
+		/wd4583 # 'type': destructor is not implicitly called
+		/wd4623 # 'derived class' : default constructor was implicitly defined as deleted because a base class default constructor is inaccessible or deleted
+		/wd4625 # 'derived class' : copy constructor was implicitly defined as deleted because a base class copy constructor is inaccessible or deleted
+		/wd4626 # 'derived class' : assignment operator was implicitly defined as deleted because a base class assignment operator is inaccessible or deleted
+		/wd4710 # 'function' : function not inlined
+		/wd4711 # function 'function' selected for inline expansion
+		/wd4820 # 'bytes' bytes padding added after construct 'member_name'
+		/wd4996 # 'deprecated function': required due to Microsoft STL itself using its own deprecated functions
+		/wd5026 # 'type': move constructor was implicitly defined as deleted
+		/wd5027 # 'type': move assignment operator was implicitly defined as deleted
+		/wd5045 # Compiler will insert Spectre mitigation for memory load if /Qspectre switch specified
+		/wd5053 # support for 'explicit(<expr>)' in C++17 and earlier is a vendor extension
+		/wd5204 # 'type-name': class has virtual functions, but its trivial destructor is not virtual; instances of objects derived from this class may not be destructed correctly
+		/wd5220 # 'member': a non-static data member with a volatile qualified type no longer implies that compiler generated copy / move constructors and copy / move assignment operators are not trivial
+	)
+endif()
+
+if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+	target_compile_options(
+		"${PROJECT_NAME}"
+		PUBLIC
+		-Wno-invalid-offsetof # offsetof on non-standard-layout runtime-data structs is used for layout assertions
+		-Wno-deprecated-volatile # volatile-qualified parameters in BSAtomic
+		-Wno-inconsistent-missing-override # virtual overrides are documented, not annotated
 	)
 endif()
 
 target_include_directories(
 	"${PROJECT_NAME}"
 	PUBLIC
-		"$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
-		"$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>"
+	"$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+	"$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>"
+)
+
+if(ENABLE_SKYRIM_VR)
+	include(cmake/OpenVR.cmake)
+	target_include_directories("${PROJECT_NAME}" PUBLIC "$<BUILD_INTERFACE:${OPENVR_INCLUDE_DIR}>")
+	target_link_libraries(
+		"${PROJECT_NAME}" PUBLIC
+		"$<BUILD_INTERFACE:${OPENVR_LIB_DIR}/openvr_api.lib>"
+		"$<INSTALL_INTERFACE:$<INSTALL_PREFIX>/${CMAKE_INSTALL_LIBDIR}/openvr_api.lib>"
+	)
+endif()
+
+target_include_directories(
+	"${PROJECT_NAME}"
+	PRIVATE
+	${spdlog_INCLUDE_DIRS}
+	${RAPIDCSV_INCLUDE_DIRS}
+)
+
+if(SKSE_SUPPORT_PATCH_SAFETY)
+	# hde64.h is only ever included from Trampoline.cpp -- the check never appears in a
+	# public header, so PRIVATE keeps the vendored dependency off every downstream
+	# consumer's include path.
+	target_sources("${PROJECT_NAME}" PRIVATE "${hde64_SOURCE_DIR}/src/hde/hde64.c")
+	target_include_directories("${PROJECT_NAME}" PRIVATE "${hde64_SOURCE_DIR}/src/hde")
+	# VS doesn't reliably infer hde64.c's LANGUAGE without this (silent <None>, fails only
+	# at link time); a vendored C file also can't use our C++ precompiled header, and /WX-
+	# keeps its own warnings from becoming errors without touching the file itself.
+	set_source_files_properties(
+		"${hde64_SOURCE_DIR}/src/hde/hde64.c" PROPERTIES
+		LANGUAGE C
+		SKIP_PRECOMPILE_HEADERS ON
+		COMPILE_OPTIONS "$<$<CXX_COMPILER_ID:MSVC>:/WX->"
+	)
+endif()
+
+target_compile_definitions(
+	"${PROJECT_NAME}"
+	PUBLIC
 )
 
 target_link_libraries(
 	"${PROJECT_NAME}"
 	PUBLIC
-		binary_io::binary_io
-		fmt::fmt
-		spdlog::spdlog
-		Version.lib
+	commonlib-shared::commonlib-shared
+	spdlog::spdlog
+	Microsoft::DirectXTK
+	advapi32.lib
+	bcrypt.lib
+	D3D11.lib
+	d3dcompiler.lib
+	dbghelp.lib
+	DXGI.lib
+	ole32.lib
+	shell32.lib
+	user32.lib
+	version.lib
+	ws2_32.lib
 )
+
+if(SKSE_SUPPORT_XBYAK)
+	target_link_libraries("${PROJECT_NAME}" PUBLIC xbyak::xbyak)
+endif()
+
+if(MSVC)
+	target_link_options(
+		"${PROJECT_NAME}"
+		PUBLIC
+		# Generate complete PDB with all type information for reverse engineering
+		"$<$<CONFIG:Debug>:/DEBUG:FULL>"
+	)
+endif()
 
 target_precompile_headers(
 	"${PROJECT_NAME}"
 	PRIVATE
-		include/SKSE/Impl/PCH.h
+	include/SKSE/Impl/PCH.h
 )
 
-install(
-	TARGETS "${PROJECT_NAME}"
-	EXPORT "${PROJECT_NAME}-targets"
-)
+if(COMMONLIB_SHARED_FROM_FETCHCONTENT)
+	set(COMMONLIB_CONFIG_FIND_SHARED "")
+	install(
+		TARGETS "${PROJECT_NAME}" commonlib-shared
+		EXPORT "${PROJECT_NAME}-targets"
+	)
+	install(
+		DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/_commonlib_shared_include/REX"
+		DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
+	)
+else()
+	set(COMMONLIB_CONFIG_FIND_SHARED "find_dependency(commonlib-shared CONFIG)")
+	install(
+		TARGETS "${PROJECT_NAME}"
+		EXPORT "${PROJECT_NAME}-targets"
+	)
+endif()
 
 install(
 	EXPORT "${PROJECT_NAME}-targets"
@@ -152,24 +403,111 @@ configure_file(
 )
 
 install(
-	FILES "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}Config.cmake"
+	FILES
+	"${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}Config.cmake"
+	"cmake/${PROJECT_NAME}.cmake"
 	DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME}"
+)
+
+if(ENABLE_SKYRIM_VR)
+	install(
+		FILES "${OPENVR_INCLUDE_DIR}/openvr.h"
+		DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
+	)
+	install(
+		FILES "${OPENVR_LIB_DIR}/openvr_api.lib"
+		DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+	)
+	install(
+		FILES "${OPENVR_INCLUDE_DIR}/../LICENSE"
+		DESTINATION "${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}"
+		RENAME OpenVR-LICENSE.txt
+	)
+endif()
+
+install(
+	FILES COPYING.txt EXCEPTIONS.md licenses/LICENSE-MIT.txt licenses/LICENSE-hde64.txt
+	DESTINATION "${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}"
 )
 
 install(
 	DIRECTORY
-		"include/RE"
-		"include/REL"
-		"include/SKSE"
+	"include/RE"
+	"include/REL"
+	"include/REX"
+	"include/SKSE"
 	DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
 )
 
-# called via !Rebuild.ps1
-if(DEFINED GROUP)
-set_target_properties(
-	${PROJECT_NAME}
-	PROPERTIES
-	FOLDER
-	${GROUP}
-)
+if(BUILD_TESTS)
+	find_package(Catch2 CONFIG REQUIRED)
+	include(CTest)
+	include(Catch)
+
+	add_executable(
+		"${PROJECT_NAME}Tests"
+		${TESTS}
+	)
+
+	target_include_directories(
+		"${PROJECT_NAME}Tests"
+		PUBLIC
+		"$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+		"$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>"
+	)
+
+	target_include_directories(
+		"${PROJECT_NAME}Tests"
+		PRIVATE
+		${Catch2_INCLUDE_DIRS}
+		${spdlog_INCLUDE_DIRS}
+		${RAPIDCSV_INCLUDE_DIRS}
+	)
+
+	target_compile_definitions(
+		"${PROJECT_NAME}Tests"
+		PUBLIC
+		ENABLE_COMMONLIBSSE_TESTING=1
+	)
+
+	target_link_libraries(
+		"${PROJECT_NAME}Tests"
+		PRIVATE
+		${PROJECT_NAME}
+		Catch2::Catch2
+	)
+
+	if(MSVC)
+		target_link_options(
+			"${PROJECT_NAME}Tests"
+			PRIVATE
+			# Generate complete PDB with all type information for reverse engineering
+			"$<$<CONFIG:Debug>:/DEBUG:FULL>"
+		)
+	endif()
+
+	target_precompile_headers(
+		"${PROJECT_NAME}Tests"
+		PRIVATE
+		include/SKSE/Impl/PCH.h
+	)
+
+	file(COPY
+		tests/REL/input-queue.csv
+		tests/REL/version-1-4-15-0.csv
+		tests/REL/version-1-5-97-0.bin
+		tests/REL/versionlib-1-6-353-0.bin
+		tests/REL/versionlib-1-6-629-0.bin
+		tests/REL/versionlib-1-6-1130-0.bin
+		tests/REL/versionlib-1-6-1170-0.bin
+		tests/REL/versionlib-1-6-1179-0.bin
+		tests/REL/versionlib-1-7-99-0.bin
+		tests/REL/version-invalid-format.bin
+		DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/Data/SKSE/Plugins/"
+	)
+
+	# Test processes use the same named Address Library mappings.
+	catch_discover_tests("${PROJECT_NAME}Tests" PROPERTIES RESOURCE_LOCK CommonLibSSEAddressLibrary)
+	add_test(NAME "${PROJECT_NAME}Tests" COMMAND "${PROJECT_NAME}Tests")
+	set_tests_properties("${PROJECT_NAME}Tests" PROPERTIES RESOURCE_LOCK CommonLibSSEAddressLibrary)
 endif()

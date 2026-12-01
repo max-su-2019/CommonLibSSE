@@ -1,15 +1,18 @@
 #pragma once
 
+#include "RE/B/BSTSmartPointer.h"
+
 namespace RE
 {
+	class BSPathingLockData;
+
 	class BSPathingActorAttributes
 	{
 	public:
-		int      field_0;
-		int      field_4;
-		int      field_8;
-		int      field_C;
-		uint32_t flags;
+		float                              radius;    // 00
+		float                              height;    // 04
+		BSTSmartPointer<BSPathingLockData> lockData;  // 08
+		std::uint32_t                      data;      // 10
 	};
-	static_assert(sizeof(BSPathingActorAttributes) == 0x14);
+	static_assert(sizeof(BSPathingActorAttributes) == 0x18);
 }

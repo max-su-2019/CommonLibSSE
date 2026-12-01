@@ -1,9 +1,13 @@
 #pragma once
 
 #include "RE/B/BSFixedString.h"
+#ifdef ENABLE_SKYRIM_VR
+#	include "RE/B/BSOpenVR.h"
+#endif
 #include "RE/B/BSTEvent.h"
 #include "RE/B/BSTSingleton.h"
 #include "RE/I/InputDevices.h"
+#include "REL/RuntimeDataAccessors.h"
 
 namespace RE
 {
@@ -44,6 +48,7 @@ namespace RE
 
 		static BSInputDeviceManager* GetSingleton();
 
+		bool                          GetButtonNameFromID(INPUT_DEVICE a_device, std::int32_t a_id, BSFixedString& a_buttonName) const;
 		BSPCGamepadDeviceDelegate*    GetGamepad();
 		BSPCGamepadDeviceHandler*     GetGamepadHandler();
 		BSWin32KeyboardDevice*        GetKeyboard();
@@ -51,49 +56,35 @@ namespace RE
 		BSTrackedControllerDevice*    GetVRControllerRight();
 		BSTrackedControllerDevice*    GetVRControllerLeft();
 		BSWin32VirtualKeyboardDevice* GetVirtualKeyboard();
-		[[nodiscard]] bool            IsGamepadConnected();
-		[[nodiscard]] bool            IsGamepadEnabled();
-		[[nodiscard]] bool            IsMouseBackground();
-		bool                          GetDeviceKeyMapping(INPUT_DEVICE a_device, std::uint32_t a_key, BSFixedString& a_mapping);
-		bool                          GetDeviceMappedKeycode(INPUT_DEVICE a_device, std::uint32_t a_key, std::uint32_t& a_outKeyCode);
+		bool                          IsGamepadConnected();
+		bool                          IsGamepadEnabled();
+		bool                          IsMouseBackground();
+		bool                          GetDeviceButtonNameFromID(INPUT_DEVICE a_device, std::uint32_t a_key, BSFixedString& a_mapping);
+		bool                          GetDeviceKeyCodeFromID(INPUT_DEVICE a_device, std::uint32_t a_key, std::uint32_t& a_outKeyCode);
 		void                          ProcessGamepadEnabledChange();
-		void                          ReinitializeMouse();
+		void                          ReinitializeMouse(bool a_backgroundMouse);
 		void                          CreateInputDevices();
 		void                          ResetInputDevices();
 		void                          DestroyInputDevices();
 		void                          PollInputDevices(float a_secsSinceLastFrame);
+		void                          RefreshVRControllerDevices();
 
-		[[nodiscard]] inline RUNTIME_DATA& GetRuntimeData() noexcept
-		{
-			return REL::RelocateMember<RUNTIME_DATA>(this, 0x80, 0x98);
-		}
+		[[nodiscard]] std::span<BSIInputDevice*> GetDevices() noexcept { return { std::addressof(devices[0]), INPUT_DEVICES::Total() }; }
 
-		[[nodiscard]] inline const RUNTIME_DATA& GetRuntimeData() const noexcept
-		{
-			return REL::RelocateMember<RUNTIME_DATA>(this, 0x80, 0x98);
-		}
-
+		RUNTIME_MEMBER_ACCESSOR_VERSIONED(RUNTIME_DATA, GetRuntimeData, SKSE::RUNTIME_SSE_1_7_99, 0x80, 0xB8, 0x90);
 		// members
-		std::uint8_t    pad59;       // 59
-		std::uint16_t   pad5A;       // 5A
-		std::uint32_t   pad5C;       // 5C
+		std::uint8_t  pad59;  // 59
+		std::uint16_t pad5A;  // 5A
+		std::uint32_t pad5C;  // 5C
+#if defined(EXCLUSIVE_SKYRIM_VR)
+		BSIInputDevice* devices[10];  // 60
+		std::uint64_t   unkB0;        // B0
+		RUNTIME_DATA_CONTENT;         // B8
+#else
+		// 4 on SE and AE before 1.7.99, 6 on AE 1.7.99+, 10 on VR; use GetDevices()
 		BSIInputDevice* devices[4];  // 60
-#ifndef SKYRIM_CROSS_VR
-#	if !defined(ENABLE_SKYRIM_AE) && !defined(ENABLE_SKYRIM_SE)
-		BSTrackedControllerDevice* unkDevice;     // 80
-		BSTrackedControllerDevice* vrDevices[2];  // 88
-		RUNTIME_DATA_CONTENT                      // 98
-#	elif !defined(ENABLE_SKYRIM_VR)
-		RUNTIME_DATA_CONTENT  // 80
-#	endif
 #endif
 	};
-#ifndef ENABLE_SKYRIM_VR
-	static_assert(sizeof(BSInputDeviceManager) == 0xF0);
-#elif !defined(ENABLE_SKYRIM_AE) && !defined(ENABLE_SKYRIM_SE)
-	static_assert(sizeof(BSInputDeviceManager) == 0x108);
-#else
-	static_assert(sizeof(BSInputDeviceManager) == 0x80);
-#endif
+	STATIC_ASSERT_SIZE(BSInputDeviceManager, 0x80, 0x80, 0x128, 0x80);
 }
 #undef RUNTIME_DATA_CONTENT

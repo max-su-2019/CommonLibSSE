@@ -5,7 +5,7 @@ namespace RE
 	BSShaderTextureSet* BSShaderTextureSet::Ctor()
 	{
 		using func_t = decltype(&BSShaderTextureSet::Ctor);
-		REL::Relocation<func_t> func{ REL::ID(99886) };
+		static REL::Relocation<func_t> func{ REL::ID(99886) };
 		return func(this);
 	}
 
@@ -13,12 +13,12 @@ namespace RE
 	{
 		if SKYRIM_REL_CONSTEXPR (REL::Module::IsAE()) {
 			using func_t = decltype(&BSShaderTextureSet::Create);
-			REL::Relocation<func_t> func{ REL::ID(107172) };
+			static REL::Relocation<func_t> func{ REL::ID(107172) };
 			return func();
 		} else {
 			auto textureset = malloc<BSShaderTextureSet>();
-			std::memset(reinterpret_cast<void*>(textureset), 0, sizeof(BSShaderTextureSet));
 			if (textureset) {
+				std::memset((void*)textureset, 0, sizeof(BSShaderTextureSet));
 				textureset->Ctor();
 			}
 			return textureset;

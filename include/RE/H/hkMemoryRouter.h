@@ -1,29 +1,44 @@
 #pragma once
-#include "hkMemoryAllocator.h"
+
+#include "RE/H/hkLifoAllocator.h"
 
 namespace RE
 {
+	class hkMemoryAllocator;
+
 	class hkMemoryRouter
 	{
 	public:
-		static hkMemoryRouter& hkGetMemoryRouter();
-		void*                  hkHeapAlloc(int numBytes) { return heap->BlockAlloc(numBytes); }
+		[[nodiscard]] static hkMemoryRouter* GetInstancePtr()
+		{
+			const REL::Relocation<std::uint32_t*> tlsSlot{ RELOCATION_ID(520865, 407383) };
+			return static_cast<hkMemoryRouter*>(REX::W32::TlsGetValue(*tlsSlot));
+		}
 
-		uint64_t           unk00;     // 00
-		uint64_t           unk08;     // 08
-		uint64_t           unk10;     // 10
-		uint64_t           unk18;     // 18
-		uint64_t           unk20;     // 20
-		uint64_t           unk28;     // 28
-		uint64_t           unk30;     // 30
-		uint64_t           unk38;     // 38
-		uint64_t           unk40;     // 40
-		uint64_t           unk48;     // 48
-		hkMemoryAllocator* temp;      // 50
-		hkMemoryAllocator* heap;      // 58
-		hkMemoryAllocator* debug;     // 60
-		hkMemoryAllocator* solver;    // 68
-		void*              userData;  // 70
+		[[nodiscard]] static hkMemoryRouter& GetInstance()
+		{
+			return *GetInstancePtr();
+		}
+
+		static void ReplaceInstance(hkMemoryRouter* a_router)
+		{
+			const REL::Relocation<std::uint32_t*> tlsSlot{ RELOCATION_ID(520865, 407383) };
+			REX::W32::TlsSetValue(*tlsSlot, a_router);
+		}
+
+		void                           SetDebug(hkMemoryAllocator* a_val) noexcept { Debug = a_val; }
+		void                           SetHeap(hkMemoryAllocator* a_val) noexcept { Heap = a_val; }
+		void                           SetSolver(hkMemoryAllocator* a_val) noexcept { Solver = a_val; }
+		void                           SetTemp(hkMemoryAllocator* a_val) noexcept { Temp = a_val; }
+		[[nodiscard]] hkLifoAllocator& GetStack() noexcept { return Stack; }
+
+		// members
+		hkLifoAllocator    Stack;     // 0
+		hkMemoryAllocator* Temp;      // 50
+		hkMemoryAllocator* Heap;      // 58
+		hkMemoryAllocator* Debug;     // 60
+		hkMemoryAllocator* Solver;    // 68
+		void*              UserData;  // 70 - zero before bhkMemorySystem::ThreadInit, which dereferences non-null values
 	};
-	static_assert(offsetof(hkMemoryRouter, heap) == 0x58);
+	static_assert(sizeof(hkMemoryRouter) == 0x78);
 }

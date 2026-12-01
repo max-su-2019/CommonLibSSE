@@ -2,8 +2,8 @@
 
 #include "RE/A/AITimeStamp.h"
 #include "RE/B/BSFixedString.h"
+#include "RE/B/BSSimpleList.h"
 #include "RE/B/BSTHashMap.h"
-#include "RE/B/BSTList.h"
 #include "RE/F/FightReactions.h"
 #include "RE/F/FormTypes.h"
 #include "RE/T/TESForm.h"
@@ -188,6 +188,13 @@ namespace RE
 		void                       SetFactionFightReaction(TESFaction* a_faction, FIGHT_REACTION a_fightReaction);
 		[[nodiscard]] bool         TracksCrimes() const;
 		[[nodiscard]] bool         UsesCrimeGoldDefaults() const;
+
+		std::int32_t InitReactions()
+		{
+			using func_t = std::int32_t(TESFaction*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(24027, 24537) };
+			return func(this);
+		}
 
 		// members
 		BSTHashMap<const TESNPC*, std::uint32_t>* crimeGoldMap;           // 050

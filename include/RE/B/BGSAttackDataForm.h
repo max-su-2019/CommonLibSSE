@@ -11,6 +11,7 @@ namespace RE
 	{
 	public:
 		inline static constexpr auto RTTI = RTTI_BGSAttackDataForm;
+		inline static constexpr auto VTABLE = VTABLE_BGSAttackDataForm;
 
 		~BGSAttackDataForm() override;  // 00
 
@@ -18,6 +19,13 @@ namespace RE
 		void InitializeDataComponent() override;                // 01 - { return; }
 		void ClearDataComponent() override;                     // 02
 		void CopyComponent(BaseFormComponent* a_rhs) override;  // 03
+
+		void AllocateData()
+		{
+			using func_t = void(BGSAttackDataForm*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(14008, 14099) };
+			func(this);
+		}
 
 		// members
 		NiPointer<BGSAttackDataMap> attackDataMap;  // 08

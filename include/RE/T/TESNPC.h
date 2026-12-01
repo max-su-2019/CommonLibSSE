@@ -5,6 +5,8 @@
 #include "RE/B/BSFixedString.h"
 #include "RE/B/BSTArray.h"
 #include "RE/B/BSTEvent.h"
+#include "RE/B/BSTSmartPointer.h"
+#include "RE/B/BipedAnim.h"
 #include "RE/C/Color.h"
 #include "RE/F/FormTypes.h"
 #include "RE/M/MemoryManager.h"
@@ -12,13 +14,15 @@
 #include "RE/S/SoundLevels.h"
 #include "RE/T/TESActorBase.h"
 #include "RE/T/TESRaceForm.h"
+#include "RE/T/TintMask.h"
 
 namespace RE
 {
+	class NiAVObject;
 	class BSFaceGenNiNode;
+	class InventoryEntryData;
 	class MenuOpenCloseEvent;
 	class NiColorA;
-	class TintMask;
 
 	class CreatureSounds
 	{
@@ -229,7 +233,7 @@ namespace RE
 		void CopyFromTemplateForms(TESActorBase** a_templateForms) override;  // 04
 
 		// override (ActorValueOwner)
-		float GetActorValue(ActorValue a_akValue) override;                 // 01
+		float GetActorValue(ActorValue a_akValue) const override;           // 01
 		void  SetActorValue(ActorValue a_akValue, float a_value) override;  // 07
 
 		// override (BSTEventSink<MenuOpenCloseEvent>)
@@ -241,7 +245,7 @@ namespace RE
 		void                         ChangeHeadPart(BGSHeadPart* a_target);
 		bool                         ContainsKeyword(std::string_view a_editorID);
 		[[nodiscard]] BGSHeadPart**  GetBaseOverlays() const;
-		[[nodiscard]] const float    GetBaseScale() const;
+		[[nodiscard]] float          GetBaseScale() const;
 		BGSHeadPart*                 GetCurrentHeadPartByType(HeadPartType a_type);
 		BGSHeadPart*                 GetHeadPartByType(HeadPartType a_type);
 		BGSHeadPart*                 GetHeadPartOverlayByType(HeadPartType a_type);
@@ -253,8 +257,11 @@ namespace RE
 		TESNPC*                      GetRootFaceNPC();
 		[[nodiscard]] const TESNPC*  GetRootFaceNPC() const;
 		[[nodiscard]] SEX            GetSex() const;
+		Actor*                       GetUniqueActor();
 		bool                         HasApplicableKeywordString(std::string_view a_editorID);
 		bool                         HasOverlays();
+		bool                         InitWornObject(TESObjectREFR* a_ref, const BSTSmartPointer<BipedAnim>& a_bipedAnim, InventoryEntryData* a_entry);
+		bool                         IsInClass(TESClass* a_class) const;
 		bool                         IsInFaction(TESFaction* a_faction) const;
 		bool                         RemovePerk(BGSPerk* a_perk);
 		bool                         RemovePerks(const std::vector<BGSPerk*>& a_perks);
@@ -265,38 +272,92 @@ namespace RE
 		bool                         SetSleepOutfit(BGSOutfit* a_outfit);
 		void                         UpdateNeck(BSFaceGenNiNode* a_faceNode);
 
+		TESPackage* GetEnterCombatOverridePackage(Actor* a_actor)
+		{
+			using func_t = TESPackage*(TESNPC*, Actor*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(24169, 24673) };
+			return func(this, a_actor);
+		}
+
+		TESPackage* GetSpectatorOverridePackage(Actor* a_actor)
+		{
+			using func_t = TESPackage*(TESNPC*, Actor*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(24166, 24670) };
+			return func(this, a_actor);
+		}
+		TESPackage* GetObserveCorpseOverridePackage(Actor* a_actor)
+		{
+			using func_t = TESPackage*(TESNPC*, Actor*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(24167, 24671) };
+			return func(this, a_actor);
+		}
+		TESPackage* GetGuardWarnOverridePackage(Actor* a_actor)
+		{
+			using func_t = TESPackage*(TESNPC*, Actor*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(24168, 24672) };
+			return func(this, a_actor);
+		}
+
+		void ApplySkinnyMorph(NiAVObject* a_geometry)
+		{
+			using func_t = void(TESNPC*, NiAVObject*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(24208, 24712) };
+			func(this, a_geometry);
+		}
+
+		bool PreparePreprocessedHeadPart(BSFaceGenNiNode** a_headNode, BGSHeadPart* a_headPart)
+		{
+			using func_t = bool(TESNPC*, BSFaceGenNiNode**, BGSHeadPart*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(24224, 24728) };
+			return func(this, a_headNode, a_headPart);
+		}
+
+		void AttachFaceGenModelData(NiAVObject* a_geometry, BGSHeadPart* a_headPart, bool a_arg3)
+		{
+			using func_t = void(TESNPC*, NiAVObject*, BGSHeadPart*, bool);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(24225, 24729) };
+			func(this, a_geometry, a_headPart, a_arg3);
+		}
+
+		CreatureSounds* GetOrCreateCreatureSounds()
+		{
+			using func_t = CreatureSounds*(TESNPC*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(24251, 24758) };
+			return func(this);
+		}
+
 		// members
-		Skills                                      playerSkills;     // 190 - DNAM
-		TESClass*                                   npcClass;         // 1C0 - CNAM
-		HeadRelatedData*                            headRelatedData;  // 1C8
-		BGSListForm*                                giftFilter;       // 1D0 - GNAM
-		TESCombatStyle*                             combatStyle;      // 1D8 - ZNAM
-		std::uint32_t                               fileOffset;       // 1E0
-		std::uint32_t                               pad1E4;           // 1E4
-		TESRace*                                    originalRace;     // 1E8
-		TESNPC*                                     faceNPC;          // 1F0
-		float                                       height;           // 1F8 - NAM6
-		float                                       weight;           // 1FC - NAM7
-		Sounds                                      sounds;           // 200 - CSCR
-		BSFixedString                               shortName;        // 208 - SHRT
-		TESObjectARMO*                              farSkin;          // 210 - ANAM
-		BGSOutfit*                                  defaultOutfit;    // 218 - DOFT
-		BGSOutfit*                                  sleepOutfit;      // 220 - SOFT
-		BGSListForm*                                defaultPackList;  // 228 - DPLT
-		TESFaction*                                 crimeFaction;     // 230 - CRIF
-		BGSHeadPart**                               headParts;        // 238 - PNAM
-		std::int8_t                                 numHeadParts;     // 240
-		std::uint8_t                                unk241;           // 241
-		std::uint8_t                                unk242;           // 242
-		std::uint8_t                                unk243;           // 243
-		std::uint8_t                                unk244;           // 244
-		stl::enumeration<SOUND_LEVEL, std::uint8_t> soundLevel;       // 245 - NAM8
-		Color                                       bodyTintColor;    // 246 - QNAM
-		std::uint16_t                               pad24A;           // 24A
-		std::uint32_t                               pad24C;           // 24C
-		BSTArray<BGSRelationship*>*                 relationships;    // 250
-		FaceData*                                   faceData;         // 258
-		BSTArray<Layer*>*                           tintLayers;       // 260
+		Skills                                   playerSkills;     // 190 - DNAM
+		TESClass*                                npcClass;         // 1C0 - CNAM
+		HeadRelatedData*                         headRelatedData;  // 1C8
+		BGSListForm*                             giftFilter;       // 1D0 - GNAM
+		TESCombatStyle*                          combatStyle;      // 1D8 - ZNAM
+		std::uint32_t                            fileOffset;       // 1E0
+		std::uint32_t                            pad1E4;           // 1E4
+		TESRace*                                 originalRace;     // 1E8
+		TESNPC*                                  faceNPC;          // 1F0
+		float                                    height;           // 1F8 - NAM6
+		float                                    weight;           // 1FC - NAM7
+		Sounds                                   sounds;           // 200 - CSCR
+		BSFixedString                            shortName;        // 208 - SHRT
+		TESObjectARMO*                           farSkin;          // 210 - ANAM
+		BGSOutfit*                               defaultOutfit;    // 218 - DOFT
+		BGSOutfit*                               sleepOutfit;      // 220 - SOFT
+		BGSListForm*                             defaultPackList;  // 228 - DPLT
+		TESFaction*                              crimeFaction;     // 230 - CRIF
+		BGSHeadPart**                            headParts;        // 238 - PNAM
+		std::int8_t                              numHeadParts;     // 240
+		std::uint8_t                             unk241;           // 241
+		std::uint8_t                             unk242;           // 242
+		std::uint8_t                             unk243;           // 243
+		std::uint8_t                             unk244;           // 244
+		REX::TEnumSet<SOUND_LEVEL, std::uint8_t> soundLevel;       // 245 - NAM8
+		Color                                    bodyTintColor;    // 246 - QNAM
+		std::uint16_t                            pad24A;           // 24A
+		std::uint32_t                            pad24C;           // 24C
+		BSTArray<BGSRelationship*>*              relationships;    // 250
+		FaceData*                                faceData;         // 258
+		BSTArray<Layer*>*                        tintLayers;       // 260
 
 	private:
 		void CopyPerkRankArray(const std::vector<PerkRankData>& a_copiedData);

@@ -4,13 +4,21 @@ namespace RE
 {
 	RefHandle BarterMenu::GetTargetRefHandle()
 	{
-		REL::Relocation<RefHandle*> handle{ RELOCATION_ID(519283, 403520) };
+		static REL::Relocation<RefHandle*> handle{ RELOCATION_ID(519283, 405823) };
 		return *handle;
+	}
+
+	void BarterMenu::OpenMenu(Actor* a_targetActor)
+	{
+		using func_t = decltype(&BarterMenu::OpenMenu);
+		static REL::Relocation<func_t> func{ RELOCATION_ID(0, 50955) };
+		return func(a_targetActor);
 	}
 
 	bool BarterMenu::IsViewingVendorItems() noexcept
 	{
 		RE::GFxValue result;
-		return (this->root.Invoke("isViewingVendorItems", &result) && result.GetBool());
+		auto         runtimeData = GetRuntimeData();
+		return (runtimeData.root.Invoke("isViewingVendorItems", &result) && result.GetBool());
 	}
 }

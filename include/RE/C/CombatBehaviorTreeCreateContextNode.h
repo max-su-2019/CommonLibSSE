@@ -30,11 +30,11 @@ namespace RE
 
 		void Exit(CombatBehaviorThread* thread) override
 		{
-			auto old_context_sptr = thread->GetCurrentStackObject<CombatBehaviorStack::ObjectPtr>();
-			thread->stack.Deallocate<CombatBehaviorStack::ObjectPtr>();
-			thread->GetCurrentStackObject<Context>().Exit();
-			thread->stack.Deallocate<Context>();
-			thread->cur_context_sptr = old_context_sptr;
+			auto old_context_sptr = thread->template GetCurrentStackObject<CombatBehaviorStack::ObjectPtr>();
+			thread->stack.template Deallocate<CombatBehaviorStack::ObjectPtr>();
+			thread->template GetCurrentStackObject<Context>().Exit();
+			thread->stack.template Deallocate<Context>();
+			thread->currentContextPtr = old_context_sptr;
 		}
 
 		void SaveGame(CombatBehaviorThread*, BGSSaveFormBuffer*) override
@@ -60,11 +60,11 @@ namespace RE
 
 		void EnterContext(CombatBehaviorThread* thread, CombatBehaviorStack::ObjectPtr new_context_sptr)
 		{
-			thread->stack.StoreData(thread->cur_context_sptr);
-			thread->cur_context_sptr = new_context_sptr;
-			auto active_node = thread->active_node;
-			thread->GetCurrentContext<Context>()->Enter();
-			if (active_node == thread->active_node)
+			thread->stack.StoreData(thread->currentContextPtr);
+			thread->currentContextPtr = new_context_sptr;
+			auto active_node = thread->currentNode;
+			thread->template GetCurrentObject<Context>()->Enter();
+			if (active_node == thread->currentNode)
 				thread->Descend();
 		}
 	};
@@ -134,16 +134,16 @@ namespace RE
 
 	// TODO: rest
 
-	DECLARE_SPECIALIZATION(CombatBehaviorContextAcquireWeapon, 46373, 0);  
-																		   //DECLARE_SPECIALIZATION(CombatBehaviorContextCloseMovement, 46753, 0);       
-																		   //DECLARE_SPECIALIZATION(CombatBehaviorContextCover, 48865, 0);               
-																		   //DECLARE_SPECIALIZATION(CombatBehaviorContextDodgeThreat, 46599, 0);         
-																		   //DECLARE_SPECIALIZATION(CombatBehaviorContextFindAttackLocation, 46985, 0);  
-																		   //DECLARE_SPECIALIZATION(CombatBehaviorContextFlankingMovement, 47164, 0);    
-																		   //DECLARE_SPECIALIZATION(CombatBehaviorContextFlee, 47449, 0);                
-																		   //DECLARE_SPECIALIZATION(CombatBehaviorContextHide, 47450, 0);                
-																		   //DECLARE_SPECIALIZATION(CombatBehaviorContextRangedMovement, 48484, 0);      
-																		   //DECLARE_SPECIALIZATION(CombatBehaviorContextSearch, 48572, 0);              
+	DECLARE_SPECIALIZATION(CombatBehaviorContextAcquireWeapon, 46373, 0);
+	//DECLARE_SPECIALIZATION(CombatBehaviorContextCloseMovement, 46753, 0);
+	//DECLARE_SPECIALIZATION(CombatBehaviorContextCover, 48865, 0);
+	//DECLARE_SPECIALIZATION(CombatBehaviorContextDodgeThreat, 46599, 0);
+	//DECLARE_SPECIALIZATION(CombatBehaviorContextFindAttackLocation, 46985, 0);
+	//DECLARE_SPECIALIZATION(CombatBehaviorContextFlankingMovement, 47164, 0);
+	//DECLARE_SPECIALIZATION(CombatBehaviorContextFlee, 47449, 0);
+	//DECLARE_SPECIALIZATION(CombatBehaviorContextHide, 47450, 0);
+	//DECLARE_SPECIALIZATION(CombatBehaviorContextRangedMovement, 48484, 0);
+	//DECLARE_SPECIALIZATION(CombatBehaviorContextSearch, 48572, 0);
 
 #undef DECLARE_SPECIALIZATION
 

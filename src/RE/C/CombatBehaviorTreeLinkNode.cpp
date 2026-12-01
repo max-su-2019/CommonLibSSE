@@ -2,24 +2,24 @@
 
 namespace RE
 {
-	void CombatBehaviorTreeLinkNode::Enter(CombatBehaviorThread* thread)
+	void CombatBehaviorTreeLinkNode::Enter(CombatBehaviorThread* a_thread)
 	{
 		using func_t = decltype(&CombatBehaviorTreeLinkNode::Enter);
-		REL::Relocation<func_t> func{ RELOCATION_ID(46330, 0) };  
-		return func(this, thread);
+		static REL::Relocation<func_t> func{ RELOCATION_ID(46330, 47574) };
+		return func(this, a_thread);
 	}
 
-	bool CombatBehaviorTreeLinkNode::Validate(CombatBehaviorTreeNode* node) const
+	bool CombatBehaviorTreeLinkNode::Validate(CombatBehaviorTreeNode* a_node) const
 	{
 		using func_t = decltype(&CombatBehaviorTreeLinkNode::Validate);
-		REL::Relocation<func_t> func{ RELOCATION_ID(46331, 0) };  
-		return func(this, node);
+		static REL::Relocation<func_t> func{ RELOCATION_ID(46331, 47575) };
+		return func(this, a_node);
 	}
 
 	const BSFixedString& CombatBehaviorTreeLinkNode::GetType() const
 	{
 		using func_t = decltype(&CombatBehaviorTreeLinkNode::GetType);
-		REL::Relocation<func_t> func{ RELOCATION_ID(46332, 0) };  
+		static REL::Relocation<func_t> func{ RELOCATION_ID(46332, 47576) };
 		return func(this);
 	}
 }

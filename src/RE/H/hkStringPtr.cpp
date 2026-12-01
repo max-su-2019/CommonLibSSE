@@ -7,15 +7,15 @@ namespace RE
 		_data(nullptr)
 	{
 		using func_t = std::add_pointer_t<void(hkStringPtr&, const char*, std::uint32_t, bool)>;
-		REL::Relocation<func_t> func{ RELOCATION_ID(56806, 57236) };
+		static REL::Relocation<func_t> func{ RELOCATION_ID(56806, 57236) };
 		func(*this, a_data.data(), a_mask, a_mark);
 	}
-	
+
 	hkStringPtr::hkStringPtr(const char* a_data) :
 		_data(nullptr)
 	{
 		using func_t = std::add_pointer_t<void(hkStringPtr&, const char*)>;
-		REL::Relocation<func_t> func{ RELOCATION_ID(56801, 57231) };
+		static REL::Relocation<func_t> func{ RELOCATION_ID(56801, 57231) };
 		func(*this, a_data);
 	}
 
@@ -37,7 +37,8 @@ namespace RE
 	auto hkStringPtr::size() const
 		-> size_type
 	{
-		return static_cast<size_type>(std::strlen(data()));
+		const auto str = data();
+		return str ? static_cast<size_type>(std::strlen(str)) : 0;
 	}
 
 	auto hkStringPtr::length() const

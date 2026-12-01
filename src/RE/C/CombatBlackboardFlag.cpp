@@ -2,20 +2,22 @@
 
 namespace RE
 {
-	CombatBlackboardFlag::CombatBlackboardFlag()
+	CombatBlackboardFlag::CombatBlackboardFlag(const char* a_name, std::uint8_t a_bit)
 	{
-		using func_t = CombatBlackboardFlag*(CombatBlackboardFlag*);
-		REL::Relocation<func_t> func{ RELOCATION_ID(43311, 0) };  
-		func(this);
+		using func_t = CombatBlackboardFlag*(CombatBlackboardFlag*, const char*, std::uint8_t);
+		static REL::Relocation<func_t> func{ RELOCATION_ID(43311, 0) };
+		func(this, a_name, a_bit);
 	}
 
-	CombatBlackboardFlag* CombatBlackboardFlag::getHiding()
+	CombatBlackboardFlag* CombatBlackboardFlag::GetHiding()
 	{
-		return REL::Relocation<CombatBlackboardFlag*>(RELOCATION_ID(518923, 0).address()).get();  
+		static REL::Relocation<CombatBlackboardFlag*> value{ RELOCATION_ID(518923, 0) };
+		return value.get();
 	}
 
-	CombatBlackboardFlag* CombatBlackboardFlag::getUsingCover()
+	CombatBlackboardFlag* CombatBlackboardFlag::GetUsingCover()
 	{
-		return REL::Relocation<CombatBlackboardFlag*>(RELOCATION_ID(519134, 0).address()).get();
+		static REL::Relocation<CombatBlackboardFlag*> value{ RELOCATION_ID(519134, 0) };
+		return value.get();
 	}
 }

@@ -3,6 +3,10 @@
 #include "RE/B/BSTriShape.h"
 #include "RE/N/NiColor.h"
 #include "RE/N/NiSmartPointer.h"
+#include <DirectXMath.h>
+
+#include "REL/RuntimeDataAccessors.h"
+#include "REX/W32/D3D.h"
 
 namespace RE
 {
@@ -17,57 +21,61 @@ namespace RE
 	{
 	public:
 		inline static constexpr auto RTTI = RTTI_BSMultiIndexTriShape;
-		inline static auto           Ni_RTTI = NiRTTI_BSMultiIndexTriShape;
+		inline static constexpr auto Ni_RTTI = NiRTTI_BSMultiIndexTriShape;
+		inline static constexpr auto VTABLE = VTABLE_BSMultiIndexTriShape;
 
 		struct MULTI_INDEX_TRISHAPE_RUNTIME_DATA
 		{
-#define RUNTIME_DATA_CONTENT                                       \
-	BSGraphics::IndexBuffer*    altIndexBuffer;           /* 00 */ \
-	std::uint32_t               altPrimCount;             /* 08 */ \
-	DirectX::XMFLOAT4X4         materialProjection;       /* 0C */ \
-	std::uint32_t               pad1AC;                   /* 4C */ \
-	NiPointer<BSShaderProperty> additionalShaderProperty; /* 50 */ \
-	std::uint8_t                useAdditionalTriList;     /* 58 */ \
-	std::uint8_t                pad1B9;                   /* 59 */ \
-	std::uint16_t               pad1BA;                   /* 5A */ \
-	NiColorA                    materialParams;           /* 5C */ \
-	float                       materialScale;            /* 6C */ \
-	float                       normalDampener;           /* 70 */ \
-	std::uint32_t               unk1D4;                   /* 74 */
+#define RUNTIME_DATA_CONTENT                              \
+	BSGraphics::IndexBuffer* altIndexBuffer;     /* 00 */ \
+	std::uint32_t            altPrimCount;       /* 08 */ \
+	REX::W32::XMFLOAT4X4     materialProjection; /* 0C */
 
 			RUNTIME_DATA_CONTENT
 		};
-		static_assert(sizeof(MULTI_INDEX_TRISHAPE_RUNTIME_DATA) == 0x78);
+		static_assert(sizeof(MULTI_INDEX_TRISHAPE_RUNTIME_DATA) == 0x50);
+
+		struct MULTI_INDEX_TRISHAPE_MATERIAL_DATA
+		{
+#define MATERIAL_DATA_CONTENT                                      \
+	NiPointer<BSShaderProperty> additionalShaderProperty; /* 00 */ \
+	std::uint8_t                useAdditionalTriList;     /* 08 */ \
+	std::uint8_t                pad1B9;                   /* 09 */ \
+	std::uint16_t               pad1BA;                   /* 0A */ \
+	NiColorA                    materialParams;           /* 0C */ \
+	float                       materialScale;            /* 1C */ \
+	float                       normalDampener;           /* 20 */ \
+	std::uint32_t               unk1D4;                   /* 24 */
+
+			MATERIAL_DATA_CONTENT
+		};
+		static_assert(sizeof(MULTI_INDEX_TRISHAPE_MATERIAL_DATA) == 0x28);
 
 		~BSMultiIndexTriShape() override;  // 00
 
 		// override (BSGeometry)
 		const NiRTTI* GetRTTI() const override;                           // 02
 		NiObject*     CreateClone(NiCloningProcess& a_cloning) override;  // 17
-#if !defined(ENABLE_SKYRIM_VR) || (!defined(ENABLE_SKYRIM_AE) && !defined(ENABLE_SKYRIM_VR))
+#if defined(EXCLUSIVE_SKYRIM_FLAT)
 		// Compatibility between VR and non-VR breaks beyond this point.
 		BSMultiIndexTriShape* AsMultiIndexTriShape() override;  // 35 - { return this; }
 #endif
 
-		[[nodiscard]] inline MULTI_INDEX_TRISHAPE_RUNTIME_DATA& GetMultiIndexTrishapeRuntimeData() noexcept
-		{
-			return REL::RelocateMember<MULTI_INDEX_TRISHAPE_RUNTIME_DATA>(this, 0x160, 0x1A8);
-		}
-
-		[[nodiscard]] inline const MULTI_INDEX_TRISHAPE_RUNTIME_DATA& GetMultiIndexTrishapeRuntimeData() const noexcept
-		{
-			return REL::RelocateMember<MULTI_INDEX_TRISHAPE_RUNTIME_DATA>(this, 0x160, 0x1A8);
-		}
-
+		RUNTIME_DATA_ACCESSOR_EX(MULTI_INDEX_TRISHAPE_RUNTIME_DATA, GetMultiIndexTrishapeRuntimeData, 0x160, 0x1A0);
+		RUNTIME_DATA_ACCESSOR_EX(MULTI_INDEX_TRISHAPE_MATERIAL_DATA, GetMultiIndexTrishapeMaterialData, 0x1B0, 0x230);
+		// second projection matrix passed to the lighting shader on VR
+		VR_ONLY_POINTER_ACCESSOR(REX::W32::XMFLOAT4X4, GetVRMaterialProjection, 0x1EC);
 		// members
 #ifndef SKYRIM_CROSS_VR
-		RUNTIME_DATA_CONTENT  // 160, 1A8
+		RUNTIME_DATA_CONTENT;  // 160, 1A0
+#	ifdef EXCLUSIVE_SKYRIM_VR
+		REX::W32::XMFLOAT4X4 vrMaterialProjection;  // 1EC
+#	endif
+		std::uint32_t pad1AC;   // 1AC, 22C
+		MATERIAL_DATA_CONTENT;  // 1B0, 230
 #endif
 	};
-#ifndef ENABLE_SKYRIM_VR
-	static_assert(sizeof(BSMultiIndexTriShape) == 0x1D8);
-#elif !defined(ENABLE_SKYRIM_AE) && !defined(ENABLE_SKYRIM_SE)
-	static_assert(sizeof(BSMultiIndexTriShape) == 0x220);
-#endif
+	STATIC_ASSERT_SIZE(BSMultiIndexTriShape, 0x1D8, 0x258);
 }
 #undef RUNTIME_DATA_CONTENT
+#undef MATERIAL_DATA_CONTENT

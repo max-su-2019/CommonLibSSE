@@ -24,28 +24,37 @@
 
 namespace RE
 {
+	class Actor;
+
 	class CombatBehaviorTree
 	{
 	public:
+		inline static constexpr auto RTTI = RTTI_CombatBehaviorTree;
+		inline static constexpr auto VTABLE = VTABLE_CombatBehaviorTree;
+
 		class TreeBuilder
 		{
 		public:
-			explicit TreeBuilder(CombatBehaviorTreeNode* node);
+			explicit TreeBuilder(CombatBehaviorTreeNode* a_node);
 			CombatBehaviorTreeNode* GetNode();
 			TreeBuilder&            operator[](const TreeBuilder& a_other);
 			TreeBuilder&            operator,(const TreeBuilder& a_other);
 
 			// members
-			RE::BSTArray<CombatBehaviorTreeNode*> data;
+			BSTArray<CombatBehaviorTreeNode*> nodeArray;  // 00
 		};
 		static_assert(sizeof(TreeBuilder) == 0x18);
 
-		static TreeBuilder             AddNode(const char* name, CombatBehaviorTreeNode* node);
-		static CombatBehaviorTreeNode* CreateLink(const char* name);
+		CombatBehaviorTree* Ctor(const char* a_name);
 
-		CombatBehaviorTree(const char* name);
+		virtual void Initialize();  // 00
 
-		void CreateTree(CombatBehaviorTreeNode* node);
+		void CreateTree(CombatBehaviorTreeNode* a_node);
+
+		static TreeBuilder             AddNode(const char* a_name, CombatBehaviorTreeNode* a_node);
+		static CombatBehaviorTreeNode* CreateLink(const char* a_name);
+		static Actor*                  GetAttacker();
+		static Actor*                  GetTarget();
 
 		template <typename T>
 		struct IsGameNode
@@ -67,99 +76,91 @@ namespace RE
 
 		public:
 			template <typename... Args>
-			[[nodiscard]] static Node* eval(Args&&... params)
+			[[nodiscard]] static Node* eval(Args&&... a_params)
 			{
 				if constexpr (IsGameNode<Node>::value)
-					return static_cast<Node*>(Node::Create(std::forward<Args>(params)...));
+					return static_cast<Node*>(Node::Create(std::forward<Args>(a_params)...));
 				else
-					return new Node(std::forward<Args>(params)...);
+					return new Node(std::forward<Args>(a_params)...);
 			}
 		};
 
 		template <typename Object, typename... Fields>
-		[[nodiscard]] static auto CreateObject(auto&&... params)
+		[[nodiscard]] static auto CreateObject(auto&&... a_params)
 		{
 			using Node = CombatBehaviorTreeNodeObject<Object, Fields...>;
 
 			if constexpr (Node::HAS_CREATE)
-				return Node::Create(std::forward<decltype(params)>(params)...);
+				return Node::Create(std::forward<decltype(a_params)>(a_params)...);
 			else
-				return new Node(std::forward<decltype(params)>(params)...);
+				return new Node(std::forward<decltype(a_params)>(a_params)...);
 		}
 
 		template <typename Expr>
-		[[nodiscard]] static auto CreateConditionalNode(auto&& expr, bool isSelector)
+		[[nodiscard]] static auto CreateConditionalNode(auto&& a_expr, bool a_isSelector)
 		{
 			using Node = CombatBehaviorTreeConditionalNode<Expr>;
 
 			if constexpr (Node::HAS_CREATE)
-				return Node::Create(std::forward<decltype(expr)>(expr), isSelector);
+				return Node::Create(std::forward<decltype(a_expr)>(a_expr), a_isSelector);
 			else
-				return new Node(std::forward<decltype(expr)>(expr), isSelector);
+				return new Node(std::forward<decltype(a_expr)>(a_expr), a_isSelector);
 		}
 
-		// TODO: I do not know how to add overloads for instances that already present in the game (e.g. 1407DA060). Do we need this?
 		template <typename Expr>
-		static TreeBuilder AddConditionalSelectorNode(const char* name, auto&& expr, CombatBehaviorTreeNode* node)
+		static TreeBuilder AddConditionalSelectorNode(const char* a_name, auto&& a_expr, CombatBehaviorTreeNode* a_node)
 		{
-			auto cond_node = CreateConditionalNode<Expr>(std::forward<decltype(expr)>(expr), true);
-			char DstBuf[260];
-			sprintf_s(DstBuf, 260, "ConditionalNode - %s", name);
-			cond_node->name = RE::BSFixedString(DstBuf);
-			cond_node->AddChild(node);
-			return AddNode(name, node);
+			auto condNode = CreateConditionalNode<Expr>(std::forward<decltype(a_expr)>(a_expr), true);
+			char buf[260];
+			sprintf_s(buf, 260, "ConditionalNode - %s", a_name);
+			condNode->name = RE::BSFixedString(buf);
+			condNode->AddChild(a_node);
+			return AddNode(a_name, a_node);
 		}
 
-		// TODO: I do not know how to add overloads for instances that already present in the game (e.g. 1407CBB20). Do we need this?
 		template <typename Expr>
-		static TreeBuilder AddConditionalSequenceNode(const char* name, auto&& expr, CombatBehaviorTreeNode* node)
+		static TreeBuilder AddConditionalSequenceNode(const char* a_name, auto&& a_expr, CombatBehaviorTreeNode* a_node)
 		{
-			auto cond_node = CreateConditionalNode<Expr>(std::forward<decltype(expr)>(expr), false);
-			char DstBuf[260];
-			sprintf_s(DstBuf, 260, "ConditionalNode - %s", name);
-			cond_node->name = RE::BSFixedString(DstBuf);
-			cond_node->AddChild(node);
-			return AddNode(name, node);
+			auto condNode = CreateConditionalNode<Expr>(std::forward<decltype(a_expr)>(a_expr), false);
+			char buf[260];
+			sprintf_s(buf, 260, "ConditionalNode - %s", a_name);
+			condNode->name = RE::BSFixedString(buf);
+			condNode->AddChild(a_node);
+			return AddNode(a_name, a_node);
 		}
 
-		// TODO: I do not know how to add overloads for instances that already present in the game (e.g. 1407D4A80). Do we need this?
 		template <typename Expr>
-		static TreeBuilder AddRandomNode(const char* name, auto&& expr, CombatBehaviorTreeNode* node)
+		static TreeBuilder AddRandomNode(const char* a_name, auto&& a_expr, CombatBehaviorTreeNode* a_node)
 		{
 			using MainExpr_t = CombatBehaviorExpression<CombatBehaviorFunc<bool (*)(float), Expr>>;
 
-			auto randomnode = CreateConditionalNode<MainExpr_t>(MainExpr_t{ RandomBoolChance, { expr } }, true);
-			char DstBuf[260];
-			sprintf_s(DstBuf, 260, "ConditionalNode - %s", name);
-			randomnode->name = RE::BSFixedString(DstBuf);
-			randomnode->AddChild(node);
-			return AddNode(name, node);
+			auto randomNode = CreateConditionalNode<MainExpr_t>(MainExpr_t{ RandomBoolChance, { a_expr } }, true);
+			char buf[260];
+			sprintf_s(buf, 260, "ConditionalNode - %s", a_name);
+			randomNode->name = RE::BSFixedString(buf);
+			randomNode->AddChild(a_node);
+			return AddNode(a_name, a_node);
 		}
 
 		template <typename T, typename Expr>
-		[[nodiscard]] static auto CreateValueNodeT(auto&& expr)
+		[[nodiscard]] static auto CreateValueNodeT(auto&& a_expr)
 		{
-			return new CombatBehaviorTreeValueNodeT<T, Expr>(std::forward<decltype(expr)>(expr));
+			return new CombatBehaviorTreeValueNodeT<T, Expr>(std::forward<decltype(a_expr)>(a_expr));
 		}
 
-		// TODO: I do not know how to add overloads for instances that already present in the game (e.g. 1407DA2B0). Do we need this?
 		template <typename T, typename Expr>
-		static TreeBuilder AddValueNodeT(const char* name, auto&& expr, CombatBehaviorTreeNode* node)
+		static TreeBuilder AddValueNodeT(const char* a_name, auto&& a_expr, CombatBehaviorTreeNode* a_node)
 		{
-			auto value_node = CreateValueNodeT<T, Expr>(std::forward<decltype(expr)>(expr));
-			node->name = name;
-			char DstBuf[260];
-			sprintf_s(DstBuf, 260, "ValueNode - %s", name);
-			return AddNode(DstBuf, value_node);
+			auto valueNode = CreateValueNodeT<T, Expr>(std::forward<decltype(a_expr)>(a_expr));
+			a_node->name = a_name;
+			char buf[260];
+			sprintf_s(buf, 260, "ValueNode - %s", a_name);
+			return AddNode(buf, valueNode);
 		}
-
-		// TODO: I do not know how to implement AddValueNode (e.g. 1407DA250 detects unsigned int and calls 1407DA2B0)
-
-		virtual void Initialize();  // 00
 
 		// members
 		BSFixedString           name;  // 08
-		CombatBehaviorTreeNode* root;  // 10 TODO: unique_ptr?
+		CombatBehaviorTreeNode* root;  // 10
 	};
 	static_assert(sizeof(CombatBehaviorTree) == 0x18);
 }

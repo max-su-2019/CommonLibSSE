@@ -28,6 +28,7 @@ namespace RE
 	{
 	public:
 		inline static constexpr auto RTTI = RTTI_BGSPerkRankArray;
+		inline static constexpr auto VTABLE = VTABLE_BGSPerkRankArray;
 
 		~BGSPerkRankArray() override;  // 00
 
@@ -35,6 +36,13 @@ namespace RE
 		void InitializeDataComponent() override;              // 01 - { return; }
 		void ClearDataComponent() override;                   // 02
 		void CopyComponent(BaseFormComponent* rhs) override;  // 03
+
+		void ClearPerks()
+		{
+			using func_t = void(BGSPerkRankArray*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(14212, 14323) };
+			func(this);
+		}
 
 		// members
 		PerkRankData* perks;      // 08 - PRKR

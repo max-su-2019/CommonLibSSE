@@ -1,11 +1,16 @@
 #pragma once
 
+#include "RE/B/BSFixedString.h"
+
 namespace RE
 {
+	class IMovementInterface;
+
 	class IMovementControllerRegisterInterface
 	{
 	public:
 		inline static constexpr auto RTTI = RTTI_IMovementControllerRegisterInterface;
+		inline static constexpr auto VTABLE = VTABLE_IMovementControllerRegisterInterface;
 
 		virtual ~IMovementControllerRegisterInterface();  // 00
 

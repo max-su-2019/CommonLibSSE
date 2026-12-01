@@ -26,26 +26,26 @@ namespace RE
 		static CombatState*      GetCurrentCombatState();
 
 		void                  Abort();
-		void                  AddResource(CombatBehaviorResource* resource);
-		void                  AddThread(CombatBehaviorThread* thread);
-		void                  AddThreads(const BSTArray<CombatBehaviorThread*>& threads);
-		bool                  GetResource(const BSFixedString& name, NiPointer<CombatBehaviorResource>& resource);
-		CombatBehaviorThread* GetThread(uint32_t ind) const;
-		void                  RemoveResource(CombatBehaviorResource* resource);
-		void                  RemoveThread(CombatBehaviorThread* thread);
-		void                  Start(CombatBehaviorTreeNode* start_node);
-		void                  QueueThread(CombatBehaviorThread* thread);
+		void                  AddResource(CombatBehaviorResource* a_resource);
+		void                  AddThread(CombatBehaviorThread* a_thread);
+		void                  AddThreads(const BSTArray<CombatBehaviorThread*>& a_threads);
+		bool                  GetResource(const BSFixedString& a_name, NiPointer<CombatBehaviorResource>& a_resource);
+		CombatBehaviorThread* GetThread(std::uint32_t a_index) const;
+		void                  RemoveResource(CombatBehaviorResource* a_resource);
+		void                  RemoveThread(CombatBehaviorThread* a_thread);
+		void                  Start(CombatBehaviorTreeNode* a_startNode);
+		void                  QueueThread(CombatBehaviorThread* a_thread);
 		void                  Update();
-		void                  UpdateThread(CombatBehaviorThread* thread);
+		void                  UpdateThread(CombatBehaviorThread* a_thread);
 
 		// members
-		CombatBehaviorThread*                                        root_thread;     // 00 -- TODO unique_ptr?
-		BSTArray<CombatBehaviorThread*>                              active_threads;  // 08
-		CombatController*                                            combat_control;  // 20
-		BSTHashMap<BSFixedString, NiPointer<CombatBehaviorResource>> resources;       // 28
-		BSTArray<CombatBehaviorThread*>                              queued;          // 58
-		uint32_t                                                     threads_ind;     // 70
-		uint32_t                                                     pad_74;          // 74
+		CombatBehaviorThread*                                        defaultThread;     // 00
+		BSTArray<CombatBehaviorThread*>                              activeThreads;     // 08
+		CombatController*                                            combatController;  // 20
+		BSTHashMap<BSFixedString, NiPointer<CombatBehaviorResource>> resources;         // 28
+		BSTArray<CombatBehaviorThread*>                              queued;            // 58
+		std::uint32_t                                                nextThreadID;      // 70
+		std::uint32_t                                                pad74;             // 74
 	};
 	static_assert(sizeof(CombatBehaviorController) == 0x78);
 }

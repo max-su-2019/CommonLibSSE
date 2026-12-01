@@ -17,7 +17,7 @@ namespace RE
 		};
 
 		// members
-		stl::enumeration<Flag, std::uint8_t> flags;  // 0
+		REX::TEnumSet<Flag, std::uint8_t> flags;  // 0
 	};
 	static_assert(sizeof(MOVABLE_STATIC_DATA) == 0x1);
 

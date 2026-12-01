@@ -1,13 +1,18 @@
+# dot folders
+.idea/
+.vs*/
+.xmake/
+
+# folders
 /build*
+/out*
+/vs*
+
+# files
+cmake_install.cmake
+/sourcelist.cmake
+*.zip
 CMakeUserPresets.json
 CMakeFiles
 CMakeCache.txt
 CMakeLists.txt.disabled
-*.cmake
-/out*
-/.vs*
-/.idea
-conan.lock
-conanbuildinfo.*
-conaninfo.txt
-graph_info.json

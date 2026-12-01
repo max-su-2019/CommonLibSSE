@@ -2,23 +2,31 @@
 
 #include "RE/B/BSFixedString.h"
 #include "RE/B/BSTHashMap.h"
+#include "RE/B/BSTSingleton.h"
 
 namespace RE
 {
 	class CombatBehaviorTree;
 	class CombatBehaviorTreeNode;
 
-	class CombatBehaviorTreeManager
+	class CombatBehaviorTreeManager : public BSTSingletonImplicit<CombatBehaviorTreeManager>
 	{
 	public:
-		const CombatBehaviorTreeNode* FindRootNode(const BSFixedString& name) const;
-		const CombatBehaviorTree*     FindTree(const BSFixedString& name) const;
+		[[nodiscard]] static CombatBehaviorTreeManager* GetSingleton()
+		{
+			using func_t = decltype(&CombatBehaviorTreeManager::GetSingleton);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(32551, 33306) };
+			return func();
+		}
+
+		const CombatBehaviorTreeNode* FindRootNode(const BSFixedString& a_name) const;
+		const CombatBehaviorTree*     FindTree(const BSFixedString& a_name) const;
 		void                          Init();
 		void                          InitializeTrees();
-		void                          RegisterBehaviorTree(CombatBehaviorTree* tree);
+		void                          RegisterBehaviorTree(CombatBehaviorTree* a_tree);
 
 		// members
-		BSTHashMap<BSFixedString, CombatBehaviorTree*> trees;
+		BSTHashMap<BSFixedString, CombatBehaviorTree*> trees;  // 00
 	};
 	static_assert(sizeof(CombatBehaviorTreeManager) == 0x30);
 }

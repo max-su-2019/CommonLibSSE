@@ -16,9 +16,9 @@ namespace RE
 		using AVOIDANCE_TYPE = stl::enumeration<Type, uint32_t>;
 
 		// members
-		RE::BSTSmallArray<uint32_t, 1> array;     // 00
-		AVOIDANCE_TYPE                 flags;     // 18
-		int                            field_1C;  // 1C
+		BSTSmallArray<std::uint32_t, 1> actors;    // 00
+		AVOIDANCE_TYPE                  flags;     // 18
+		int                             field_1C;  // 1C
 	};
 	static_assert(sizeof(MovementActorAvoidanceParameters) == 0x20);
 }

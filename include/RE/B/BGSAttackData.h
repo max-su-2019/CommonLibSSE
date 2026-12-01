@@ -23,18 +23,18 @@ namespace RE
 		};
 
 		// members
-		float                                       damageMult;     // 00
-		float                                       attackChance;   // 04
-		SpellItem*                                  attackSpell;    // 08
-		stl::enumeration<AttackFlag, std::uint32_t> flags;          // 10
-		float                                       attackAngle;    // 14
-		float                                       strikeAngle;    // 18
-		float                                       staggerOffset;  // 1C
-		BGSKeyword*                                 attackType;     // 20
-		float                                       knockDown;      // 28
-		float                                       recoveryTime;   // 2C
-		float                                       staminaMult;    // 30
-		std::uint32_t                               pad34;          // 34
+		float                                    damageMult;     // 00
+		float                                    attackChance;   // 04
+		SpellItem*                               attackSpell;    // 08
+		REX::TEnumSet<AttackFlag, std::uint32_t> flags;          // 10
+		float                                    attackAngle;    // 14
+		float                                    strikeAngle;    // 18
+		float                                    staggerOffset;  // 1C
+		BGSKeyword*                              attackType;     // 20
+		float                                    knockDown;      // 28
+		float                                    recoveryTime;   // 2C
+		float                                    staminaMult;    // 30
+		std::uint32_t                            pad34;          // 34
 	};
 	static_assert(sizeof(AttackData) == 0x38);
 
@@ -44,6 +44,7 @@ namespace RE
 	{
 	public:
 		inline static constexpr auto RTTI = RTTI_BGSAttackData;
+		inline static constexpr auto VTABLE = VTABLE_BGSAttackData;
 
 		~BGSAttackData() override;  // 00
 
@@ -52,8 +53,8 @@ namespace RE
 		static BGSAttackData* Create()
 		{
 			auto attackData = malloc<BGSAttackData>();
-			std::memset(reinterpret_cast<void*>(attackData), 0, sizeof(BGSAttackData));
 			if (attackData) {
+				std::memset(reinterpret_cast<void*>(attackData), 0, sizeof(BGSAttackData));
 				attackData->Ctor();
 			}
 			return attackData;
@@ -63,8 +64,8 @@ namespace RE
 		BGSAttackData* Ctor()
 		{
 			using func_t = decltype(&BGSAttackData::Ctor);
-			REL::Relocation<func_t> func{ RELOCATION_ID(26718, 27397) };
-			BGSAttackData*          attackData = func(this);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(26718, 27397) };
+			BGSAttackData*                 attackData = func(this);
 			return attackData;
 		}
 

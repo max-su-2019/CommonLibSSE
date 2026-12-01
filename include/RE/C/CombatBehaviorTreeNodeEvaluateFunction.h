@@ -10,13 +10,13 @@ namespace RE
 
 		void Update(CombatBehaviorThread* thread) override
 		{
-			auto old_active = thread->active_node;
+			auto old_active = thread->currentNode;
 
 			if (!this->expr) {
-				thread->fail_state = CombatBehaviorThread::FailState::kFailed;
+				thread->failState = CombatBehaviorThread::FailState::kFailed;
 			}
 
-			if (thread->active_node == old_active)
+			if (thread->currentNode == old_active)
 				thread->Ascend();
 		}
 

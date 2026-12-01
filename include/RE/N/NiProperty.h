@@ -4,11 +4,14 @@
 
 namespace RE
 {
+	class NiUpdateData;
+
 	class NiProperty : public NiObjectNET
 	{
 	public:
 		inline static constexpr auto RTTI = RTTI_NiProperty;
-		inline static auto           Ni_RTTI = NiRTTI_NiProperty;
+		inline static constexpr auto Ni_RTTI = NiRTTI_NiProperty;
+		inline static constexpr auto VTABLE = VTABLE_NiProperty;
 
 		enum class Type
 		{
@@ -28,8 +31,8 @@ namespace RE
 		void          ProcessClone(NiCloningProcess& a_cloning) override;  // 1D
 
 		// add
-		[[nodiscard]] virtual Type GetType() const = 0;   // 25
-		virtual void               Update(float a_time);  // 26
+		[[nodiscard]] virtual Type GetType() const = 0;           // 25
+		virtual void               Update(NiUpdateData& a_data);  // 26
 	};
 	static_assert(sizeof(NiProperty) == 0x30);
 }

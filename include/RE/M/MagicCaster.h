@@ -5,6 +5,7 @@
 #include "RE/B/BSTArray.h"
 #include "RE/B/bhkPickData.h"
 #include "RE/M/MagicSystem.h"
+#include "RE/M/MagicTarget.h"
 
 namespace RE
 {
@@ -13,7 +14,6 @@ namespace RE
 	class BGSSaveGameBuffer;
 	class BGSLoadGameBuffer;
 	class MagicItem;
-	class MagicTarget;
 	class NiNode;
 	class TESBoundObject;
 	class TESObjectCELL;
@@ -25,6 +25,7 @@ namespace RE
 	{
 	public:
 		inline static constexpr auto RTTI = RTTI_MagicCaster;
+		inline static constexpr auto VTABLE = VTABLE_MagicCaster;
 
 		enum class State
 		{
@@ -40,6 +41,22 @@ namespace RE
 			kUnk09,  // Interrupt/Deselect
 		};
 
+		class PostCreationCallback : public MagicTarget::IPostCreationModification
+		{
+		public:
+			inline static constexpr auto RTTI = RTTI_MagicCaster__PostCreationCallback;
+			inline static constexpr auto VTABLE = VTABLE_MagicCaster__PostCreationCallback;
+
+			~PostCreationCallback() override;  // 00
+
+			// override (IPostCreationModification)
+			void ModifyActiveEffect(ActiveEffect* a_effect) override;  // 01
+
+			// members
+			std::uint64_t unk08[8];
+		};
+		static_assert(sizeof(PostCreationCallback) == 0x48);
+
 		virtual ~MagicCaster();  // 00
 
 		// add
@@ -52,7 +69,7 @@ namespace RE
 		virtual void                       FinishCastImpl();                                                                                                                                                                                // 07 - { return; }
 		virtual void                       InterruptCastImpl(bool a_depleteEnergy);                                                                                                                                                         // 08 - { return; }
 		virtual void                       SpellCast(bool a_doCast, std::uint32_t a_arg2, MagicItem* a_spell);                                                                                                                              // 09 - { return; }
-		virtual bool                       CheckCast(MagicItem* a_spell, bool a_dualCast, float* a_alchStrength, MagicSystem::CannotCastReason* a_reason, bool a_useBaseValueForCost);                                                      // 0A
+		virtual bool                       CheckCast(MagicItem* a_spell, bool a_dualCast, float* a_effectStrength, MagicSystem::CannotCastReason* a_reason, bool a_useBaseValueForCost);                                                    // 0A
 		virtual TESObjectREFR*             GetCasterStatsObject() const;                                                                                                                                                                    // 0B - { return 0; }
 		virtual Actor*                     GetCasterAsActor() const;                                                                                                                                                                        // 0C - { return 0; }
 		virtual TESObjectREFR*             GetCasterObjectReference(Actor** a_outCaster) const;                                                                                                                                             // 0D
@@ -71,6 +88,13 @@ namespace RE
 		virtual void                       FinishLoadGame(BGSLoadGameBuffer* a_buf);                                                                                                                                                        // 1A
 		virtual void                       PrepareSound(MagicSystem::SoundID a_sound, MagicItem* a_spell);                                                                                                                                  // 1B
 		virtual void                       AdjustActiveEffect(ActiveEffect* a_activeEffect, float a_power, bool a_arg3);                                                                                                                    // 1C
+#if defined(EXCLUSIVE_SKYRIM_VR)
+		virtual void Unk_VR_1D(void);  // 1D - VR only
+		virtual void Unk_VR_1E(void);  // 1E - VR only
+#elif defined(SKYRIM_CROSS_VR)
+		SKYRIM_REL_VR_VIRTUAL void Unk_VR_1D(void);  // 1D - VR only
+		SKYRIM_REL_VR_VIRTUAL void Unk_VR_1E(void);  // 1E - VR only
+#endif
 
 		MagicTarget* FindPickTarget(NiPoint3& a_targetLocation, TESObjectCELL** a_targetCell, bhkPickData& a_pickData);
 		bool         FindTargets(float a_effectivenessMult, std::uint32_t& a_targetCount, TESBoundObject* a_source, bool a_loadCast, bool a_adjustOnlyHostileEffectiveness);
@@ -78,20 +102,22 @@ namespace RE
 		float        GetCurrentSpellCost();
 		void         InterruptCast(bool a_refund);
 		void         PlayReleaseSound(MagicItem* a_item);
-		bool         TestProjectilePlacement(const Effect& a_effect, const bhkPickData& a_pickData);
+		bool         ProcessQuickRelease(MagicItem* a_spell, TESObjectREFR* a_target, TESBoundObject* a_source, bool a_loadCast);
+		void         SetCurrentSpell(MagicItem* a_item);
+		static bool  TestProjectilePlacement(const Effect& a_effect, const bhkPickData& a_pickData);
 		void         UpdateImpl(float a_delta);
 
 		// members
-		BSTArray<BSSoundHandle>                sounds;             // 08
-		ObjectRefHandle                        desiredTarget;      // 20
-		std::uint32_t                          pad24;              // 24
-		MagicItem*                             currentSpell;       // 28
-		stl::enumeration<State, std::uint32_t> state;              // 30
-		float                                  castingTimer;       // 34
-		float                                  currentSpellCost;   // 38
-		float                                  magnitudeOverride;  // 3C
-		float                                  nextTargetUpdate;   // 40
-		float                                  projectileTimer;    // 44
+		BSTArray<BSSoundHandle>             sounds;             // 08
+		ObjectRefHandle                     desiredTarget;      // 20
+		std::uint32_t                       pad24;              // 24
+		MagicItem*                          currentSpell;       // 28
+		REX::TEnumSet<State, std::uint32_t> state;              // 30
+		float                               castingTimer;       // 34
+		float                               currentSpellCost;   // 38
+		float                               magnitudeOverride;  // 3C
+		float                               nextTargetUpdate;   // 40
+		float                               projectileTimer;    // 44
 	};
 	static_assert(sizeof(MagicCaster) == 0x48);
 }

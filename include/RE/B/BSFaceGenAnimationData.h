@@ -7,71 +7,257 @@
 
 namespace RE
 {
+	class NiMatrix3;
+	class NiAVObject;
+	class NiQuaternion;
 	class BSFaceGenAnimationData : public NiExtraData
 	{
 	public:
 		inline static constexpr auto RTTI = RTTI_BSFaceGenAnimationData;
-		inline static auto           Ni_RTTI = NiRTTI_BSFaceGenAnimationData;
+		inline static constexpr auto Ni_RTTI = NiRTTI_BSFaceGenAnimationData;
+		inline static constexpr auto VTABLE = VTABLE_BSFaceGenAnimationData;
+
+		enum class EyesBlinkingStage : std::uint32_t
+		{
+			BlinkDelay = 0,
+			BlinkDown,
+			BlinkUp,
+			WaitForLookDown,
+			BlinkDownAndWait1,
+			BlinkDownAndWait2
+		};
+
+		struct DialogueData
+		{
+			struct Unk28
+			{
+				std::int32_t unk0;       // 00
+				std::int32_t unk4;       // 04
+				std::uint8_t unk8[0x8];  // 08
+				void*        unk10;      // 10
+				void*        unk18;      // 18
+				std::uint8_t unk20;      // 20
+			};
+
+			std::uint8_t  unk0[0xC];    // 00
+			std::uint32_t refCount;     // 0C
+			std::uint8_t  unk10[0x18];  // 10
+			Unk28*        unk28;        // 28
+		};
 
 		~BSFaceGenAnimationData() override;  // 00
 
 		// override (NiExtraData)
 		const NiRTTI* GetRTTI() const override;  // 02
 
-		void ClearExpressionOverride() noexcept { exprOverride = false; }
+		void          SetExpressionOverride(std::uint32_t a_idx, float a_value);
+		void          ClearExpressionOverride() noexcept;
+		void          Reset(float a_timer, bool a_resetExpression, bool a_resetModifierAndPhoneme, bool a_resetCustom, bool a_closeEyes);
+		std::uint32_t GetActiveExpression() const;
 
-		void Reset(float a_timer, bool a_resetExpression, bool a_resetModifierAndPhoneme, bool a_resetCustom, bool a_closeEyes)
+		bool UpdateDialoguePhonemes(float a_delta)
 		{
-			using func_t = decltype(&BSFaceGenAnimationData::Reset);
-			REL::Relocation<func_t> func{ RELOCATION_ID(25977, 26586) };
-			return func(this, a_timer, a_resetExpression, a_resetModifierAndPhoneme, a_resetCustom, a_closeEyes);
+			using func_t = bool(BSFaceGenAnimationData*, float);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(25961, 26550) };
+			return func(this, a_delta);
 		}
 
-		void SetExpressionOverride(std::int32_t a_idx, float a_value)
+		bool UpdateDialogueModifiers(float a_delta)
 		{
-			using func_t = decltype(&BSFaceGenAnimationData::SetExpressionOverride);
-			REL::Relocation<func_t> func{ RELOCATION_ID(25980, 26594) };
-			return func(this, a_idx, a_value);
+			using func_t = bool(BSFaceGenAnimationData*, float);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(25962, 26551) };
+			return func(this, a_delta);
+		}
+
+		void ReleaseFinishedDialogueData()
+		{
+			using func_t = void(BSFaceGenAnimationData*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(25963, 26552) };
+			func(this);
+		}
+
+		void UpdateEyeBlinking(float a_delta)
+		{
+			using func_t = void(BSFaceGenAnimationData*, float);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(25964, 26553) };
+			func(this, a_delta);
+		}
+
+		void ResetDialogueKeyframes(float a_timer, bool a_resetExpression, bool a_resetModifierAndPhoneme, bool a_resetCustom, bool a_closeEyes)
+		{
+			using func_t = void(BSFaceGenAnimationData*, float, bool, bool, bool, bool);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(25965, 26555) };
+			func(this, a_timer, a_resetExpression, a_resetModifierAndPhoneme, a_resetCustom, a_closeEyes);
+		}
+
+		void ResetOverrideKeyframes(float a_timer, bool a_resetExpression, bool a_resetModifierAndPhoneme, bool a_resetCustom)
+		{
+			using func_t = void(BSFaceGenAnimationData*, float, bool, bool, bool);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(25966, 26556) };
+			func(this, a_timer, a_resetExpression, a_resetModifierAndPhoneme, a_resetCustom);
+		}
+
+		static void InitStaticArray()
+		{
+			using func_t = void();
+			static REL::Relocation<func_t> func{ RELOCATION_ID(25970, 26560) };
+			func();
+		}
+
+		static void ReleaseStaticArray()
+		{
+			using func_t = void();
+			static REL::Relocation<func_t> func{ RELOCATION_ID(25971, 26561) };
+			func();
+		}
+
+		void SetOverrideEnabled(bool a_enabled)
+		{
+			using func_t = void(BSFaceGenAnimationData*, bool);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(25972, 26562) };
+			func(this, a_enabled);
+		}
+
+		static float GetExpressionChangePerSec()
+		{
+			using func_t = float();
+			static REL::Relocation<func_t> func{ RELOCATION_ID(25973, 26563) };
+			return func();
+		}
+
+		static float GetExpressionStrengthAdd()
+		{
+			using func_t = float();
+			static REL::Relocation<func_t> func{ RELOCATION_ID(25974, 26564) };
+			return func();
+		}
+
+		bool GetHeadRotation(NiQuaternion& a_out)
+		{
+			using func_t = bool(BSFaceGenAnimationData*, NiQuaternion&);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(25976, 26585) };
+			return func(this, a_out);
+		}
+
+		void SetEyesClosed(bool a_closed, bool a_immediate)
+		{
+			using func_t = void(BSFaceGenAnimationData*, bool, bool);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(25978, 26591) };
+			func(this, a_closed, a_immediate);
+		}
+
+		void SetExpressionTransitionTarget(float* a_values)
+		{
+			using func_t = void(BSFaceGenAnimationData*, float*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(25979, 26593) };
+			func(this, a_values);
+		}
+
+		void SetMoodExpression(std::uint32_t a_mood, float a_value)
+		{
+			using func_t = void(BSFaceGenAnimationData*, std::uint32_t, float);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(25981, 26595) };
+			func(this, a_mood, a_value);
+		}
+
+		bool Update(float a_delta, bool a_updateBlinking)
+		{
+			using func_t = bool(BSFaceGenAnimationData*, float, bool);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(25983, 26598) };
+			return func(this, a_delta, a_updateBlinking);
+		}
+
+		void SetEyeLookModifiers(float a_heading, float a_pitch)
+		{
+			using func_t = void(BSFaceGenAnimationData*, float, float);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(25984, 26599) };
+			func(this, a_heading, a_pitch);
+		}
+
+		void UpdateEyeOffsets(std::int32_t a_expression, float* a_heading, float* a_pitch, float a_delta)
+		{
+			using func_t = void(BSFaceGenAnimationData*, std::int32_t, float*, float*, float);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(25985, 26600) };
+			func(this, a_expression, a_heading, a_pitch, a_delta);
+		}
+
+		bool UpdateEyeDirection(float a_delta)
+		{
+			using func_t = bool(BSFaceGenAnimationData*, float);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(25986, 26601) };
+			return func(this, a_delta);
+		}
+
+		std::int32_t GetDominantExpression() const
+		{
+			using func_t = std::int32_t(const BSFaceGenAnimationData*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(25988, 26604) };
+			return func(this);
+		}
+
+		void UpdateTrackingRotation(NiMatrix3& a_out, float a_delta, NiAVObject* a_head)
+		{
+			using func_t = void(BSFaceGenAnimationData*, NiMatrix3&, float, NiAVObject*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(25989, 26606) };
+			func(this, a_out, a_delta, a_head);
+		}
+
+		BSFaceGenAnimationData* Clone()
+		{
+			using func_t = BSFaceGenAnimationData*(BSFaceGenAnimationData*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(25991, 26608) };
+			return func(this);
 		}
 
 		// members
-		BSFaceGenKeyframeMultiple* transitionTargetKeyFrame;  // 018
-		BSFaceGenKeyframeMultiple  expressionKeyFrame;        // 020
-		BSFaceGenKeyframeMultiple  unk040;                    // 040
-		BSFaceGenKeyframeMultiple  modifierKeyFrame;          // 060
-		BSFaceGenKeyframeMultiple  phenomeKeyFrame;           // 080
-		BSFaceGenKeyframeMultiple  customKeyFrame;            // 0A0
-		BSFaceGenKeyframeMultiple  unk0C0;                    // 0C0
-		BSFaceGenKeyframeMultiple  unk0E0;                    // 0E0
-		BSFaceGenKeyframeMultiple  unk100;                    // 100
-		BSFaceGenKeyframeMultiple  unk120;                    // 120
-		BSFaceGenKeyframeMultiple  unk140;                    // 140
-		BSFaceGenKeyframeMultiple  unk160;                    // 160
-		BSFaceGenKeyframeMultiple  unk180;                    // 180
-		NiPoint3                   unk1A0;                    // 1A0
+		BSFaceGenKeyframeMultiple* transitionTargetKeyFrame;  // 018 - used to animate transition between expressions
+		BSFaceGenKeyframeMultiple  expressionKeyFrame;        // 020 - used by console command and SetExpressionOverride
+		BSFaceGenKeyframeMultiple  expressionKeyFrame2;       // 040 - unused?
+		BSFaceGenKeyframeMultiple  modifierKeyFrame;          // 060 - used by console command
+		BSFaceGenKeyframeMultiple  phenomeKeyFrame;           // 080 - used by console command
+		BSFaceGenKeyframeMultiple  customKeyFrame;            // 0A0 - used by console command
+		BSFaceGenKeyframeMultiple  expression3;               // 0C0 - final values
+		BSFaceGenKeyframeMultiple  modifier1;                 // 0E0 - dialogue values
+		BSFaceGenKeyframeMultiple  modifier3;                 // 100 - final values
+		BSFaceGenKeyframeMultiple  phoneme1;                  // 120 - dialogue values
+		BSFaceGenKeyframeMultiple  phoneme3;                  // 140 - final values
+		BSFaceGenKeyframeMultiple  custom1;                   // 160 - unused?
+		BSFaceGenKeyframeMultiple  custom3;                   // 180 - final values
+		float                      unk1A0;                    // 1A0
+		float                      unk1A4;                    // 1A4
+		float                      unk1A8;                    // 1A8
 		std::uint32_t              unk1AC;                    // 1AC
-		std::uint64_t              unk1B0;                    // 1B0
-		std::uint64_t              unk1B8;                    // 1B8
-		std::uint64_t              unk1C0;                    // 1C0
+		std::uint32_t              unk1B0;                    // 1B0
+		std::uint32_t              nk1B4;                     // 1B4
+		std::uint32_t              unk1B8;                    // 1B8
+		float                      eyesHeading;               // 1BC - eyesHeadingBase + eyesHeadingOffset
+		float                      eyesPitch;                 // 1C0 - eyesPitchBase + eyesPitchOffset
+		std::uint32_t              pad1C4;                    // 1C4
 		std::uint64_t              unk1C8;                    // 1C8
 		std::uint8_t               unk1D0;                    // 1D0
 		std::uint8_t               unk1D1;                    // 1D1
-		std::uint16_t              unk1D2;                    // 1D2
-		std::uint32_t              unk1D4;                    // 1D4
-		std::uint64_t              unk1D8;                    // 1D8
-		std::uint64_t              unk1E0;                    // 1E0
-		std::uint64_t              unk1E8;                    // 1E8
+		std::uint8_t               nk1D2;                     // 1D2
+		std::uint8_t               unk1D3;                    // 1D3
+		float                      eyesHeadingBase;           // 1D4
+		float                      eyesPitchBase;             // 1D8
+		std::uint32_t              unk1DC;                    // 1DC
+		std::uint32_t              unk1E0;                    // 1E0
+		std::uint32_t              unk1E4;                    // 1E4
+		std::uint32_t              unk1E8;                    // 1E8
+		std::uint32_t              unk1EC;                    // 1EC
 		std::uint32_t              unk1F0;                    // 1F0
 		std::uint32_t              unk1F4;                    // 1F4
-		std::uint64_t              unk1F8;                    // 1F8
-		std::uint32_t              unk200;                    // 200
-		float                      blinkDelay;                // 204
-		std::uint32_t              unk208;                    // 208
-		std::uint32_t              unk20C;                    // 20C
-		std::uint32_t              unk210;                    // 210
-		std::uint16_t              unk214;                    // 214
+		std::uint32_t              unk1F8;                    // 1F8
+		std::uint32_t              unk1FC;                    // 1FC
+		EyesBlinkingStage          eyesBlinkingStage;         // 200
+		float                      eyesBlinkingTimer;         // 204
+		float                      eyesOffsetTimer;           // 208
+		float                      eyesHeadingOffset;         // 20C
+		float                      eyesPitchOffset;           // 210
+		std::uint8_t               unk214;                    // 214
+		std::uint8_t               unk215;                    // 215
 		std::uint8_t               unk216;                    // 216
-		std::uint8_t               unk217;                    // 217
+		bool                       unk217;                    // 217
 		std::uint8_t               unk218;                    // 218
 		std::uint8_t               unk219;                    // 219
 		std::uint8_t               unk21A;                    // 21A
@@ -81,7 +267,7 @@ namespace RE
 		bool                       exprOverride;              // 21E
 		std::uint8_t               unk21F;                    // 21F
 		mutable BSSpinLock         lock;                      // 220
-		std::uint64_t              unk228;                    // 228
+		DialogueData*              dialogueData;              // 228
 	};
 	static_assert(sizeof(BSFaceGenAnimationData) == 0x230);
 }

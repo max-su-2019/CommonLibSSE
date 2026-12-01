@@ -4,9 +4,12 @@
 #include "RE/N/NiMatrix3.h"
 #include "RE/N/NiNode.h"
 #include "RE/N/NiSmartPointer.h"
+#include "REL/RuntimeDataAccessors.h"
 
 namespace RE
 {
+	class NiUpdateData;
+	class NiCloningProcess;
 	class BSFaceGenAnimationData;
 	class NiNode;
 
@@ -14,7 +17,8 @@ namespace RE
 	{
 	public:
 		inline static constexpr auto RTTI = RTTI_BSFaceGenNiNode;
-		inline static auto           Ni_RTTI = NiRTTI_BSFaceGenNiNode;
+		inline static constexpr auto Ni_RTTI = NiRTTI_BSFaceGenNiNode;
+		inline static constexpr auto VTABLE = VTABLE_BSFaceGenNiNode;
 
 		struct RUNTIME_DATA
 		{
@@ -45,14 +49,47 @@ namespace RE
 		// add
 		SKYRIM_REL_VR_VIRTUAL void FixSkinInstances(NiNode* a_skeleton, bool a_arg2);  // 3E
 
-		[[nodiscard]] inline RUNTIME_DATA& GetRuntimeData() noexcept
+		RUNTIME_DATA_ACCESSOR(RUNTIME_DATA, 0x128, 0x150);
+		void CopyMembers(BSFaceGenNiNode* a_target, NiCloningProcess& a_cloning)
 		{
-			return REL::RelocateMember<RUNTIME_DATA>(this, 0x128, 0x150);
+			using func_t = void(BSFaceGenNiNode*, BSFaceGenNiNode*, NiCloningProcess&);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(26401, 26981) };
+			func(this, a_target, a_cloning);
 		}
 
-		[[nodiscard]] inline const RUNTIME_DATA& GetRuntimeData() const noexcept
+		void ApplyMorph(std::uint32_t a_morphType, std::uint32_t a_index, float a_value)
 		{
-			return REL::RelocateMember<RUNTIME_DATA>(this, 0x128, 0x150);
+			using func_t = void(BSFaceGenNiNode*, std::uint32_t, std::uint32_t, float);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(26412, 26993) };
+			func(this, a_morphType, a_index, a_value);
+		}
+
+		bool HasMorph(std::uint32_t a_morphType, std::uint32_t a_index)
+		{
+			using func_t = bool(BSFaceGenNiNode*, std::uint32_t, std::uint32_t);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(26413, 26994) };
+			return func(this, a_morphType, a_index);
+		}
+
+		void UpdateBaseMorphs()
+		{
+			using func_t = void(BSFaceGenNiNode*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(26414, 26995) };
+			func(this);
+		}
+
+		void UpdateFaceAnimation(NiUpdateData& a_data)
+		{
+			using func_t = void(BSFaceGenNiNode*, NiUpdateData&);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(26417, 26998) };
+			func(this, a_data);
+		}
+
+		void SetAnimationData(BSFaceGenAnimationData* a_data)
+		{
+			using func_t = void(BSFaceGenNiNode*, BSFaceGenAnimationData*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(24423, 24934) };
+			func(this, a_data);
 		}
 
 		// members
@@ -60,10 +97,6 @@ namespace RE
 		RUNTIME_DATA_CONTENT  // 128, 150
 #endif
 	};
-#ifndef ENABLE_SKYRIM_VR
-	static_assert(sizeof(BSFaceGenNiNode) == 0x168);
-#elif !defined(ENABLE_SKYRIM_AE) && !defined(ENABLE_SKYRIM_SE)
-	static_assert(sizeof(BSFaceGenNiNode) == 0x190);
-#endif
+	STATIC_ASSERT_SIZE(BSFaceGenNiNode, 0x168, 0x168, 0x190, 0x110);
 }
 #undef RUNTIME_DATA_CONTENT

@@ -1,11 +1,13 @@
 #pragma once
 
 #include "RE/B/BSAtomic.h"
+#include "RE/B/BSCoreTypes.h"
 #include "RE/B/BSFixedString.h"
 #include "RE/B/BSTArray.h"
 #include "RE/B/BSTHashMap.h"
 #include "RE/B/BaseFormComponent.h"
 #include "RE/F/FormTypes.h"
+#include "RE/N/NiTPointerMap.h"
 #include "RE/T/TESFile.h"
 
 namespace RE
@@ -35,6 +37,7 @@ namespace RE
 	{
 	public:
 		inline static constexpr auto RTTI = RTTI_TESForm;
+		inline static constexpr auto VTABLE = VTABLE_TESForm;
 		inline static constexpr auto FORMTYPE = FormType::None;
 
 		struct ChangeFlags
@@ -55,7 +58,7 @@ namespace RE
 				kUnlocked = 1 << 0,
 
 				kAltered = 1 << 1,
-				kPlayable = 1 << 2,
+				kNonPlayable = 1 << 2,
 				kInitialized = 1 << 3,
 				kNonOccluder = 1 << 4,
 				kDeleted = 1 << 5,
@@ -80,7 +83,7 @@ namespace RE
 				kResetDestruction = 1 << 13,
 
 				kTemporary = 1 << 14,
-				kMustBeVisibleDistant = 1 << 15,
+				kVisibleWhenDistant = 1 << 15,
 				kRandomAnim = 1 << 16,
 				kDangerous = 1 << 17,
 				kHasCurrents = 1 << 19,
@@ -128,7 +131,7 @@ namespace RE
 		virtual bool                               Load(TESFile* a_mod);                                                                                                                            // 06 - { return true; }
 		virtual bool                               LoadPartial(TESFile* a_mod);                                                                                                                     // 07 - { return true; }
 		virtual bool                               LoadEdit(TESFile* a_mod);                                                                                                                        // 08 - { return Load(a_mod); }
-		virtual TESForm*                           CreateDuplicateForm(bool a_createEditorID, void* a_arg2);                                                                                        // 09
+		virtual TESForm*                           CreateDuplicateForm(bool a_createEditorID, NiTPointerMap<TESForm*, TESForm*>* a_copyMap);                                                        // 09
 		virtual bool                               AddChange(std::uint32_t a_changeFlags);                                                                                                          // 0A
 		virtual void                               RemoveChange(std::uint32_t a_changeFlags);                                                                                                       // 0B
 		virtual bool                               FindInFileFast(TESFile* a_mod);                                                                                                                  // 0C - { return false; }
@@ -182,8 +185,8 @@ namespace RE
 		static void AddCompileIndex(FormID& a_id, TESFile* a_file)
 		{
 			using func_t = decltype(&TESForm::AddCompileIndex);
-			REL::Relocation<func_t> func{ RELOCATION_ID(14509, 14667) };
-			return func(a_id, a_file);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(14509, 14667) };
+			func(a_id, a_file);
 		}
 
 		[[nodiscard]] static auto GetAllForms()
@@ -191,8 +194,8 @@ namespace RE
 				BSTHashMap<FormID, TESForm*>*,
 				std::reference_wrapper<BSReadWriteLock>>
 		{
-			REL::Relocation<BSTHashMap<FormID, TESForm*>**> allForms{ RELOCATION_ID(514351, 400507) };
-			REL::Relocation<BSReadWriteLock*>               allFormsMapLock{ RELOCATION_ID(514360, 400517) };
+			static REL::Relocation<BSTHashMap<FormID, TESForm*>**> allForms{ RELOCATION_ID(514351, 400507) };
+			static REL::Relocation<BSReadWriteLock*>               allFormsMapLock{ RELOCATION_ID(514360, 400517) };
 			return { *allForms, std::ref(*allFormsMapLock) };
 		}
 
@@ -201,15 +204,15 @@ namespace RE
 				BSTHashMap<BSFixedString, TESForm*>*,
 				std::reference_wrapper<BSReadWriteLock>>
 		{
-			REL::Relocation<BSTHashMap<BSFixedString, TESForm*>**> allFormsByEditorID{ RELOCATION_ID(514352, 400509) };
-			REL::Relocation<BSReadWriteLock*>                      allFormsEditorIDMapLock{ RELOCATION_ID(514361, 400518) };
+			static REL::Relocation<BSTHashMap<BSFixedString, TESForm*>**> allFormsByEditorID{ RELOCATION_ID(514352, 400509) };
+			static REL::Relocation<BSReadWriteLock*>                      allFormsEditorIDMapLock{ RELOCATION_ID(514361, 400518) };
 			return { *allFormsByEditorID, std::ref(*allFormsEditorIDMapLock) };
 		}
 
 		[[nodiscard]] static TESForm* LookupByID(FormID a_formID)
 		{
 			const auto& [map, lock] = GetAllForms();
-			[[maybe_unused]] const BSReadWriteLock l{ lock };
+			[[maybe_unused]] const BSReadLockGuard l{ lock };
 			if (map) {
 				const auto it = map->find(a_formID);
 				return it != map->end() ? it->second : nullptr;
@@ -228,7 +231,7 @@ namespace RE
 		[[nodiscard]] static TESForm* LookupByEditorID(const std::string_view& a_editorID)
 		{
 			const auto& [map, lock] = GetAllFormsByEditorID();
-			[[maybe_unused]] const BSReadWriteLock l{ lock };
+			[[maybe_unused]] const BSReadLockGuard l{ lock };
 			if (map) {
 				const auto it = map->find(a_editorID);
 				return it != map->end() ? it->second : nullptr;
@@ -292,6 +295,9 @@ namespace RE
 		[[nodiscard]] FormID GetLocalFormID() const
 		{
 			auto file = GetFile(0);
+			if (!file) {
+				return formID;
+			}
 
 			RE::FormID fileIndex = file->compileIndex << (3 * 8);
 			fileIndex += file->smallFileCompileIndex << ((1 * 8) + 4);
@@ -303,6 +309,7 @@ namespace RE
 		[[nodiscard]] float       GetWeight() const;
 		[[nodiscard]] bool        HasKeywordInArray(const std::vector<BGSKeyword*>& a_keywords, bool a_matchAll) const;
 		[[nodiscard]] bool        HasAnyKeywordByEditorID(const std::vector<std::string>& editorIDs) const;
+		[[nodiscard]] bool        HasKeywordByEditorID(std::string_view a_editorID);
 		[[nodiscard]] bool        HasKeywordInList(BGSListForm* a_keywordList, bool a_matchAll) const;
 		[[nodiscard]] bool        HasVMAD() const;
 		[[nodiscard]] bool        HasWorldModel() const noexcept;
@@ -317,11 +324,13 @@ namespace RE
 			return (Is(a_args) || ...);
 		}
 
+		[[nodiscard]] bool IsActor() const noexcept { return Is(FormType::ActorCharacter); }
 		[[nodiscard]] bool IsAmmo() const noexcept { return Is(FormType::Ammo); }
 		[[nodiscard]] bool IsArmor() const noexcept { return Is(FormType::Armor); }
 		[[nodiscard]] bool IsBook() const noexcept { return Is(FormType::Book); }
 		[[nodiscard]] bool IsDeleted() const noexcept { return (GetFormFlags() & RecordFlags::kDeleted) != 0; }
 		[[nodiscard]] bool IsDestroyed() const noexcept { return (GetFormFlags() & RecordFlags::kDestroyed) != 0; }
+		[[nodiscard]] bool IsDisabled() const noexcept { return (GetFormFlags() & RecordFlags::kDisabled) != 0; }
 		[[nodiscard]] bool IsDynamicForm() const noexcept { return GetFormID() >= 0xFF000000; }
 		[[nodiscard]] bool IsGold() const noexcept { return GetFormID() == 0x0000000F; }
 		[[nodiscard]] bool IsIgnored() const noexcept { return (GetFormFlags() & RecordFlags::kIgnored) != 0; }
@@ -329,15 +338,6 @@ namespace RE
 		[[nodiscard]] bool IsInitialized() const noexcept { return (GetFormFlags() & RecordFlags::kInitialized) != 0; }
 		[[nodiscard]] bool IsKey() const noexcept { return Is(FormType::KeyMaster); }
 		[[nodiscard]] bool IsLockpick() const noexcept { return GetFormID() == 0x0000000A; }
-		/**
-		 * @brief Checks if the Form represents Skooma.
-		 *
-		 * Determines whether the FormID matches one of the known form IDs for Skooma.
-		 *
-		 * @return True if the FormID is either 0x00057A7A or 0x0201391D, indicating that it is Skooma or RedWater Skooma.
-		 *
-		 */
-		[[nodiscard]] bool IsSkooma() const noexcept { return (GetFormID() == 0x00057A7A || GetFormID() == 0x0201391D); }
 		[[nodiscard]] bool IsNot(FormType a_type) const noexcept { return !Is(a_type); }
 
 		template <class... Args>
@@ -350,19 +350,35 @@ namespace RE
 		[[nodiscard]] bool IsNote() const noexcept { return Is(FormType::Note); }
 		[[nodiscard]] bool IsPlayer() const noexcept { return GetFormID() == 0x00000007; }
 		[[nodiscard]] bool IsPlayerRef() const noexcept { return GetFormID() == 0x00000014; }
+		[[nodiscard]] bool IsSkooma() const noexcept { return (GetFormID() == 0x00057A7A || GetFormID() == 0x0201391D); }
 		[[nodiscard]] bool IsSoulGem() const noexcept { return Is(FormType::SoulGem); }
 		[[nodiscard]] bool IsWeapon() const noexcept { return Is(FormType::Weapon); }
 
+		void SetFile(TESFile* a_file);
 		void SetPlayerKnows(bool a_known);
 
+		static std::uint32_t GetFormTypeFromRecordType(std::uint32_t a_recordType)
+		{
+			using func_t = std::uint32_t(std::uint32_t);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(14468, 14624) };
+			return func(a_recordType);
+		}
+
+		void LoadVMData(TESFile* a_mod)
+		{
+			using func_t = void(TESForm*, TESFile*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(14496, 14654) };
+			func(this, a_mod);
+		}
+
 		// members
-		TESFileContainer                                sourceFiles;      // 08
-		std::uint32_t                                   formFlags;        // 10
-		FormID                                          formID;           // 14
-		stl::enumeration<InGameFormFlag, std::uint16_t> inGameFormFlags;  // 18
-		stl::enumeration<FormType, std::uint8_t>        formType;         // 1A
-		std::uint8_t                                    pad1B;            // 1B
-		std::uint32_t                                   pad1C;            // 1C
+		TESFileContainer                             sourceFiles;      // 08
+		std::uint32_t                                formFlags;        // 10
+		FormID                                       formID;           // 14
+		REX::TEnumSet<InGameFormFlag, std::uint16_t> inGameFormFlags;  // 18
+		REX::TEnumSet<FormType, std::uint8_t>        formType;         // 1A
+		std::uint8_t                                 pad1B;            // 1B
+		std::uint32_t                                pad1C;            // 1C
 	};
 	static_assert(sizeof(TESForm) == 0x20);
 }

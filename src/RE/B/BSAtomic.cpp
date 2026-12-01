@@ -1,63 +1,89 @@
 #include "RE/B/BSAtomic.h"
 
-#define WIN32_LEAN_AND_MEAN
-
-#define NOGDICAPMASKS
-#define NOVIRTUALKEYCODES
-//#define NOWINMESSAGES
-#define NOWINSTYLES
-#define NOSYSMETRICS
-#define NOMENUS
-#define NOICONS
-#define NOKEYSTATES
-#define NOSYSCOMMANDS
-#define NORASTEROPS
-#define NOSHOWWINDOW
-#define OEMRESOURCE
-#define NOATOM
-#define NOCLIPBOARD
-#define NOCOLOR
-//#define NOCTLMGR
-#define NODRAWTEXT
-#define NOGDI
-#define NOKERNEL
-//#define NOUSER
-#define NONLS
-//#define NOMB
-#define NOMEMMGR
-#define NOMETAFILE
-#define NOMINMAX
-//#define NOMSG
-#define NOOPENFILE
-#define NOSCROLL
-#define NOSERVICE
-#define NOSOUND
-#define NOTEXTMETRIC
-#define NOWH
-#define NOWINOFFSETS
-#define NOCOMM
-#define NOKANJI
-#define NOHELP
-#define NOPROFILER
-#define NODEFERWINDOWPOS
-#define NOMCX
-
-#include <Windows.h>
+#include "REX/W32/KERNEL32.h"
 
 namespace RE
 {
-	BSSemaphoreBase::BSSemaphoreBase() :
-		semaphore()
+	BSNonReentrantSpinLock::BSNonReentrantSpinLock() :
+		lock(0)
+	{}
+
+	void BSNonReentrantSpinLock::Lock()
 	{
-		stl::memzero(&semaphore);
-		semaphore = ::CreateSemaphoreA(nullptr, 0, 40, nullptr);
+		while (REX::W32::InterlockedCompareExchange(&lock, 1, 0)) {
+			REX::W32::Sleep(0);
+		}
+		_mm_mfence();
 	}
+
+	void BSNonReentrantSpinLock::Unlock()
+	{
+		lock = 0;
+		_mm_mfence();
+	}
+
+	BSSemaphoreBase::BSSemaphoreBase(std::int32_t a_initCount, std::int32_t a_maxCount) :
+		semaphore(REX::W32::CreateSemaphoreA(nullptr, a_initCount, a_maxCount, nullptr))
+	{}
 
 	BSSemaphoreBase::~BSSemaphoreBase()
 	{
-		::CloseHandle(semaphore);
-		stl::memzero(&semaphore);
+		REX::W32::CloseHandle(semaphore);
 	}
+
+	bool BSSemaphoreBase::Signal()
+	{
+		return REX::W32::ReleaseSemaphore(semaphore, 1, nullptr);
+	}
+
+	std::uint32_t BSSemaphoreBase::Wait()
+	{
+		return REX::W32::WaitForSingleObject(semaphore, 0xFFFFFFFF);
+	}
+
+	BSCountedSemaphore::BSCountedSemaphore(std::int32_t a_initCount, std::int32_t a_maxCount) :
+		BSSemaphoreBase(a_initCount, a_maxCount),
+		count(a_initCount),
+		maxCount(a_maxCount)
+	{}
+
+	bool BSCountedSemaphore::Signal()
+	{
+		const auto result = BSSemaphoreBase::Signal();
+		if (result) {
+			IncCount();
+		}
+		return result;
+	}
+
+	std::uint32_t BSCountedSemaphore::Wait()
+	{
+		const auto result = BSSemaphoreBase::Wait();
+		if (result == 0) {
+			DecCount();
+		}
+		return result;
+	}
+
+	void BSCountedSemaphore::DecCount()
+	{
+		stl::atomic_ref myCount{ count };
+		--myCount;
+	}
+
+	void BSCountedSemaphore::IncCount()
+	{
+		stl::atomic_ref myCount{ count };
+		++myCount;
+	}
+
+	BSSemaphore::BSSemaphore() :
+		BSSemaphoreBase(0, 1)
+	{}
+
+	BSSemaphore::BSSemaphore(std::int32_t a_initCount, std::int32_t a_maxCount) :
+		BSSemaphoreBase(a_initCount, a_maxCount)
+	{}
 
 	BSSpinLock::BSSpinLock() :
 		_owningThread(0),
@@ -66,25 +92,25 @@ namespace RE
 
 	void BSSpinLock::Lock(std::uint32_t a_pauseAttempts)
 	{
-		std::uint32_t myThreadID = ::GetCurrentThreadId();
+		std::uint32_t myThreadID = REX::W32::GetCurrentThreadId();
 
 		_mm_lfence();
 		if (_owningThread == myThreadID) {
-			::_InterlockedIncrement(&_lockCount);
+			REX::W32::InterlockedIncrement(&_lockCount);
 		} else {
 			std::uint32_t attempts = 0;
-			if (::_InterlockedCompareExchange(&_lockCount, 1, 0)) {
+			if (REX::W32::InterlockedCompareExchange(&_lockCount, 1, 0)) {
 				do {
 					++attempts;
 					_mm_pause();
 					if (attempts >= a_pauseAttempts) {
 						std::uint32_t spinCount = 0;
-						while (::_InterlockedCompareExchange(&_lockCount, 1, 0)) {
-							Sleep(++spinCount < kFastSpinThreshold ? 0 : 1);
+						while (REX::W32::InterlockedCompareExchange(&_lockCount, 1, 0)) {
+							REX::W32::Sleep(++spinCount < kFastSpinThreshold ? 0 : 1);
 						}
 						break;
 					}
-				} while (::_InterlockedCompareExchange(&_lockCount, 1, 0));
+				} while (REX::W32::InterlockedCompareExchange(&_lockCount, 1, 0));
 				_mm_lfence();
 			}
 
@@ -95,16 +121,16 @@ namespace RE
 
 	void BSSpinLock::Unlock()
 	{
-		std::uint32_t myThreadID = GetCurrentThreadId();
+		std::uint32_t myThreadID = REX::W32::GetCurrentThreadId();
 
 		_mm_lfence();
 		if (_owningThread == myThreadID) {
 			if (_lockCount == 1) {
 				_owningThread = 0;
 				_mm_mfence();
-				::_InterlockedCompareExchange(&_lockCount, 0, 1);
+				REX::W32::InterlockedCompareExchange(&_lockCount, 0, 1);
 			} else {
-				::_InterlockedDecrement(&_lockCount);
+				REX::W32::InterlockedDecrement(&_lockCount);
 			}
 		}
 	}
@@ -117,28 +143,28 @@ namespace RE
 	void BSReadWriteLock::LockForRead()
 	{
 		using func_t = decltype(&BSReadWriteLock::LockForRead);
-		REL::Relocation<func_t> func{ Offset::BSReadWriteLock::LockForRead };
+		static REL::Relocation<func_t> func{ RELOCATION_ID(66976, 68233) };
 		func(this);
 	}
 
 	void BSReadWriteLock::UnlockForRead()
 	{
 		using func_t = decltype(&BSReadWriteLock::UnlockForRead);
-		REL::Relocation<func_t> func{ Offset::BSReadWriteLock::UnlockForRead };
+		static REL::Relocation<func_t> func{ RELOCATION_ID(66982, 68239) };
 		func(this);
 	}
 
 	void BSReadWriteLock::LockForWrite()
 	{
 		using func_t = decltype(&BSReadWriteLock::LockForWrite);
-		REL::Relocation<func_t> func{ Offset::BSReadWriteLock::LockForWrite };
+		static REL::Relocation<func_t> func{ RELOCATION_ID(66977, 68234) };
 		func(this);
 	}
 
 	void BSReadWriteLock::UnlockForWrite()
 	{
 		using func_t = decltype(&BSReadWriteLock::UnlockForWrite);
-		REL::Relocation<func_t> func{ Offset::BSReadWriteLock::UnlockForWrite };
+		static REL::Relocation<func_t> func{ RELOCATION_ID(66983, 68240) };
 		func(this);
 	}
 

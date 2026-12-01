@@ -6,12 +6,14 @@
 
 namespace RE
 {
+	class TESFile;
 	class TESForm;
 
 	class TESDescription : public BaseFormComponent
 	{
 	public:
 		inline static constexpr auto RTTI = RTTI_TESDescription;
+		inline static constexpr auto VTABLE = VTABLE_TESDescription;
 
 		~TESDescription() override;  // 00
 
@@ -21,6 +23,13 @@ namespace RE
 		void CopyComponent(BaseFormComponent* a_rhs) override;  // 03
 
 		void GetDescription(BSString& a_out, TESForm* a_parent, std::uint32_t a_fieldType = 'CSED');
+
+		void LoadDescriptionData(TESFile* a_file)
+		{
+			using func_t = void(TESDescription*, TESFile*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(14398, 14551) };
+			func(this, a_file);
+		}
 
 		// members
 		std::uint32_t        fileOffset;       // 08

@@ -1,10 +1,14 @@
 #pragma once
-#include "RE/H/hkpWorld.h"
+
+#include "RE/H/hkReferencedObject.h"
+
+#include "RE/H/hkpLinkedCollidable.h"
 
 namespace RE
 {
 	class hkpCharacterRigidBody;
 	class hkpCapsuleShape;
+	class hkpWorld;
 	class hkpWorldPostSimulationListener;
 	class hkpSimpleConstraintContactMgr;
 

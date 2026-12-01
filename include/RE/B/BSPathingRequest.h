@@ -1,5 +1,6 @@
 #pragma once
 
+#include "RE/B/BSPathing.h"
 #include "RE/B/BSPathingActorAttributes.h"
 #include "RE/B/BSPathingLocation.h"
 #include "RE/B/BSPathingSearchParameters.h"
@@ -14,30 +15,28 @@ namespace RE
 	class BSPathingRequest : public BSIntrusiveRefCounted
 	{
 	public:
+		inline static constexpr auto RTTI = RTTI_BSPathingRequest;
+		inline static constexpr auto VTABLE = VTABLE_BSPathingRequest;
 		virtual ~BSPathingRequest();
 
 		using ArrayRefCounted = std::pair<BSTArray<BSPathingAvoidNode>, uint32_t>;
 
+		// add
+		virtual std::uint32_t GetType();                                // 01 - CRC32("BSPathingRequest")
+		virtual void          CopyTo(BSPathingRequest& a_dest);         // 02
+		virtual void          Write(BSPathingStreamWrite* a_stream);    // 03
+		virtual void          Read(BSPathingStreamRead* a_stream);      // 04
+		virtual void          CheckValid();                             // 05
+		virtual void          PrintDebugText(IDebugText* a_debugText);  // 06
+
 		// members
-		BSPathingLocation                loc;                 // 10
-		float                            field_40;            // 40
-		float                            field_44;            // 44
-		NiPoint3                         P;                   // 48
-		float                            flt_54;              // 54
-		BSPathingLocation                destination;         // 58
-		float                            field_88;            // 88
-		float                            radius;              // 8C
-		uint32_t                         field_90;            // 90
-		uint32_t                         field_94;            // 94
-		ArrayRefCounted*                 avoidNodes;          // 98
-		NiPoint3                         area_pos;            // A0
-		float                            area_radius;         // AC
-		BSPathingSearchParameters        search_params;       // B0
-		uint32_t                         field_BC;            // BC
-		BSPathingActorAttributes         actor_attrs;         // C0
-		uint32_t                         field_D4;            // D4
-		MovementActorAvoidanceParameters actor_avoid_params;  // D8
-		MovementParameters*              movement_params;     // F8
+		BSPathingStart                       start;                             // 10
+		BSPathingGoal                        goal;                              // 48
+		BSPathingRestrictions                restrictions;                      // 98
+		BSPathingSearchParameters            searchParameters;                  // B0
+		BSPathingActorAttributes             actorAttributes;                   // C0
+		MovementActorAvoidanceParameters     movementActorAvoidanceParameters;  // D8
+		BSTSmartPointer<IMovementParameters> defaultParameters;                 // F8
 	};
 	static_assert(sizeof(BSPathingRequest) == 0x100);
 }

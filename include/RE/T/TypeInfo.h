@@ -61,11 +61,12 @@ namespace RE
 			[[nodiscard]] bool            IsObjectArray() const;
 			[[nodiscard]] bool            IsString() const;
 			[[nodiscard]] std::string     TypeAsString() const;
+			[[nodiscard]] TypeInfo        GetElementTypeOfArray() const;
 			void                          SetType(RawType a_type);
 
 		protected:
 			// members
-			stl::enumeration<RawType, std::size_t> _rawType;  // 00
+			REX::TEnumSet<RawType, std::size_t> _rawType;  // 00
 		};
 		static_assert(sizeof(TypeInfo) == 0x8);
 	}

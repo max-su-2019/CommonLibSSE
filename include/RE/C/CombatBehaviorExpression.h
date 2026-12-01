@@ -52,7 +52,7 @@ namespace RE
 			return static_cast<T>(std::apply(f, args));
 		}
 
-		operator Impl::return_type<F>::type()
+		operator typename Impl::return_type<F>::type()
 		{
 			return std::apply(f, args);
 		}
@@ -72,7 +72,7 @@ namespace RE
 			return static_cast<T>(f());
 		}
 
-		operator Impl::return_type<F>::type()
+		operator typename Impl::return_type<F>::type()
 		{
 			return f();
 		}
@@ -192,7 +192,7 @@ namespace RE
 		} else if constexpr (std::is_same_v<T, CombatState>) {
 			return CombatBehaviorController::GetCurrentCombatState();
 		} else {
-			return GetStaticTLSData()->combatAIThread->GetCurrentContext<T>();
+			return GetStaticTLSData()->combatAIThread->template GetCurrentObject<T>();
 		}
 	}
 
@@ -203,10 +203,10 @@ namespace RE
 		template <typename T>
 		explicit operator T()
 		{
-			return static_cast<T>(this->operator RE::Impl::return_type<M>::type());
+			return static_cast<T>(this->operator typename RE::Impl::return_type<M>::type());
 		}
 
-		operator Impl::return_type<M>::type()
+		operator typename Impl::return_type<M>::type()
 		{
 			return std::apply([this](auto&&... args) { return (CombatBehaviorMemberFunc__GetThis<C>()->*f)(std::forward<decltype(args)>(args)...); }, args);
 		}
@@ -223,10 +223,10 @@ namespace RE
 		template <typename T>
 		explicit operator T()
 		{
-			return static_cast<T>(this->operator RE::Impl::return_type<M>::type());
+			return static_cast<T>(this->operator typename RE::Impl::return_type<M>::type());
 		}
 
-		operator Impl::return_type<M>::type()
+		operator typename Impl::return_type<M>::type()
 		{
 			return (CombatBehaviorMemberFunc__GetThis<C>()->*f)();
 		}

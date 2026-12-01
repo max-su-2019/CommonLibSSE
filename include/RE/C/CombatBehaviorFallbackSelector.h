@@ -18,9 +18,9 @@ namespace RE
 		void Enter()
 		{
 			auto cur_thread = GetStaticTLSData()->combatAIThread;
-			auto ind = Selector::SelectChild(cur_thread->active_node, CurrentChild);
+			auto ind = Selector::SelectChild(const_cast<CombatBehaviorTreeNode*>(cur_thread->currentNode), CurrentChild);
 			CurrentChild = ind;
-			if (ind == -1) {
+			if (ind == static_cast<uint32_t>(-1)) {
 				cur_thread->SetFailed(true);
 				cur_thread->Ascend();
 			} else {
@@ -31,7 +31,7 @@ namespace RE
 		void Update()
 		{
 			auto cur_thread = GetStaticTLSData()->combatAIThread;
-			if (cur_thread->fail_state == CombatBehaviorThread::FailState::kFailed) {
+			if (cur_thread->failState == CombatBehaviorThread::FailState::kFailed) {
 				cur_thread->SetFailed(false);
 				this->Enter();
 			} else {

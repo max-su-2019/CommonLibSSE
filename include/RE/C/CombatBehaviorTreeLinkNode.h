@@ -7,12 +7,16 @@ namespace RE
 	class CombatBehaviorTreeLinkNode : public CombatBehaviorTreeNode
 	{
 	public:
-		void                 Enter(CombatBehaviorThread* thread) override;
-		bool                 Validate(CombatBehaviorTreeNode* node) const override;
-		const BSFixedString& GetType() const override;
+		inline static constexpr auto RTTI = RTTI_CombatBehaviorTreeLinkNode;
+		inline static constexpr auto VTABLE = VTABLE_CombatBehaviorTreeLinkNode;
+
+		// override (CombatBehaviorTreeNode)
+		void                 Enter(CombatBehaviorThread* a_thread) override;           // 02
+		bool                 Validate(CombatBehaviorTreeNode* a_node) const override;  // 08
+		const BSFixedString& GetType() const override;                                 // 09
 
 		// members
-		BSFixedString link_name;
+		BSFixedString linkName;  // 28
 	};
 	static_assert(sizeof(CombatBehaviorTreeLinkNode) == 0x30);
 }

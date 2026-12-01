@@ -4,12 +4,14 @@
 
 namespace RE
 {
+	class TESForm;
 	class TESIdleForm;
 
 	class BGSIdleCollection : public BaseFormComponent
 	{
 	public:
 		inline static constexpr auto RTTI = RTTI_BGSIdleCollection;
+		inline static constexpr auto VTABLE = VTABLE_BGSIdleCollection;
 
 		enum class IdleFlags
 		{
@@ -33,20 +35,27 @@ namespace RE
 		std::optional<std::uint32_t> GetIndex(TESIdleForm* a_idle) const;
 		bool                         RemoveIdle(TESIdleForm* a_idle);
 
+		void InitComponent(TESForm* a_owner)
+		{
+			using func_t = void(BGSIdleCollection*, TESForm*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(14132, 14232) };
+			func(this, a_owner);
+		}
+
 		// members
-		stl::enumeration<IdleFlags, std::int8_t> idleFlags;          // 08 - IDLF
-		std::int8_t                              idleCount;          // 09 - IDLC
-		std::uint16_t                            pad0A;              // 0A
-		std::uint32_t                            pad0C;              // 0C
-		TESIdleForm**                            idles;              // 10 - IDLA
-		float                                    timerCheckForIdle;  // 18 - IDLT
-		std::uint32_t                            pad1C;              // 1C
+		REX::TEnumSet<IdleFlags, std::int8_t> idleFlags;          // 08 - IDLF
+		std::int8_t                           idleCount;          // 09 - IDLC
+		std::uint16_t                         pad0A;              // 0A
+		std::uint32_t                         pad0C;              // 0C
+		TESIdleForm**                         idles;              // 10 - IDLA
+		float                                 timerCheckForIdle;  // 18 - IDLT
+		std::uint32_t                         pad1C;              // 1C
 
 	private:
 		BGSIdleCollection* Ctor()
 		{
 			using func_t = decltype(&BGSIdleCollection::Ctor);
-			REL::Relocation<func_t> func{ RELOCATION_ID(14127, 14227) };
+			static REL::Relocation<func_t> func{ RELOCATION_ID(14127, 14227) };
 			return func(this);
 		}
 		void CopyIdles(const std::vector<TESIdleForm*>& a_copiedData);

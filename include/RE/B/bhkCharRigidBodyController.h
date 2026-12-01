@@ -1,11 +1,14 @@
 #pragma once
 
 #include "RE/B/bhkCharacterController.h"
+#include "RE/B/bhkCharacterPointCollector.h"
 #include "RE/B/bhkCharacterRigidBody.h"
 #include "RE/H/hkpCharacterRigidBodyListener.h"
 
 namespace RE
 {
+	class bhkRigidBody;
+
 	class bhkCharRigidBodyController :
 		public bhkCharacterController,        // 00
 		public hkpCharacterRigidBodyListener  // 330
@@ -23,7 +26,20 @@ namespace RE
 		virtual void ConsiderCollisionEntryForSlope(const hkpWorld* world, hkpCharacterRigidBody* characterRB, const hkpLinkedCollidable::CollisionEntry& entry, hkpSimpleConstraintContactMgr* mgr, hkArray<std::uint16_t>& contactPointIds) override;                   // 06
 		virtual void ConsiderCollisionEntryForMassModification(const hkpWorld* world, hkpCharacterRigidBody* characterRB, const hkpLinkedCollidable::CollisionEntry& entry, hkpSimpleConstraintContactMgr* mgr, const hkArray<std::uint16_t>& contactPointIds) override;  // 07
 
-		bhkCharacterRigidBody characterRigidBody;  // 340
+		// The mass of whatever the character is currently standing on.
+		float GetSupportMass()
+		{
+			using func_t = decltype(&bhkCharRigidBodyController::GetSupportMass);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(76426, 78265) };
+			return func(this);
+		}
+
+		bhkCharacterRigidBody      charRigidBody;                   // 340
+		bhkRigidBody*              rigidBody;                       // 360
+		std::uint64_t              pad368;                          // 368
+		bhkCharacterPointCollector ignoredCollisionStartCollector;  // 370
 	};
-	static_assert(offsetof(bhkCharRigidBodyController, characterRigidBody) == 0x340);
+	static_assert(offsetof(bhkCharRigidBodyController, charRigidBody) == 0x340);
+	static_assert(offsetof(bhkCharRigidBodyController, ignoredCollisionStartCollector) == 0x370);
+	static_assert(sizeof(bhkCharRigidBodyController) == 0x5B0);
 }

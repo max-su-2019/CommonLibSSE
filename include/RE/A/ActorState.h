@@ -1,9 +1,13 @@
 #pragma once
 
 #include "RE/I/IMovementState.h"
+#include "RE/N/NiPoint3.h"
 
 namespace RE
 {
+	class IMovementInterface;
+	class IMovementParameters;
+
 	enum class ACTOR_LIFE_STATE : std::uint32_t
 	{
 		kAlive = 0,
@@ -93,6 +97,7 @@ namespace RE
 	{
 	public:
 		inline static constexpr auto RTTI = RTTI_ActorState;
+		inline static constexpr auto VTABLE = VTABLE_ActorState;
 
 		struct ActorState1
 		{
@@ -139,18 +144,18 @@ namespace RE
 		~ActorState() override;  // 00
 
 		// override (IMovementState)
-		void  Unk_01(void) override;          // 01 - { return 0; }
-		void  Unk_02(void) override;          // 02 - { return; }
-		void  Unk_03(void) override;          // 03 - { return; }
-		void  Unk_04(void) override;          // 04 - { return; }
-		float DoGetMovementSpeed() override;  // 05 - { return 0.0; }
-		float DoGetRotationSpeed() override;  // 06 - { return 0.0; }
-		void  Unk_07(void) override;          // 07 - { return; }
-		void  Unk_08(void) override;          // 08 - { return 0; }
+		std::uint32_t DoGetNumericID() override;                                            // 01 - { return 0; }
+		void          DoGetPathingLocation(BSPathingLocation& a_retLocation) override;      // 02 - { return; }
+		void          DoGetLocation(NiPoint3& a_retLocation) override;                      // 03 - { return; }
+		void          DoGetEulerAngles(NiPoint3& a_retAngles) override;                     // 04 - { return; }
+		float         DoGetMovementSpeed() override;                                        // 05 - { return 0.0; }
+		float         DoGetRotationSpeed() override;                                        // 06 - { return 0.0; }
+		void          DoGetMovementRotation(NiPoint3& a_retMovementRotation) override;      // 07 - { return; }
+		bool          DoGetCurrentMaxSpeeds(Movement::MaxSpeeds& a_retMaxSpeeds) override;  // 08 - { return 0; }
 
 		// add
-		virtual void Unk_14(void);  // 14
-		virtual void Unk_15(void);  // 15
+		virtual bool SetSitSleepState(SIT_SLEEP_STATE a_state);  // 14
+		virtual bool SetWeaponMagicDrawn(bool a_drawn);          // 15
 
 		[[nodiscard]] ATTACK_STATE_ENUM GetAttackState() const noexcept { return actorState1.meleeAttackState; }
 		[[nodiscard]] FLY_STATE         GetFlyState() const noexcept { return actorState1.flyState; }
@@ -181,8 +186,23 @@ namespace RE
 			}
 		}
 
+		[[nodiscard]] bool IsReanimated() const noexcept { return GetLifeState() == ACTOR_LIFE_STATE::kReanimate; }
+
+		[[nodiscard]] bool IsSitting() const noexcept
+		{
+			switch (GetSitSleepState()) {
+			case SIT_SLEEP_STATE::kIsSitting:
+			case SIT_SLEEP_STATE::kWantToStand:
+				return true;
+			default:
+				return false;
+			}
+		}
+
+		[[nodiscard]] bool IsRunning() const noexcept { return static_cast<bool>(actorState1.running); }
 		[[nodiscard]] bool IsSneaking() const noexcept { return static_cast<bool>(actorState1.sneaking); }
 		[[nodiscard]] bool IsSprinting() const noexcept { return static_cast<bool>(actorState1.sprinting); }
+		[[nodiscard]] bool IsStaggered() const noexcept { return static_cast<bool>(actorState2.staggered); }
 		[[nodiscard]] bool IsSwimming() const noexcept { return static_cast<bool>(actorState1.swimming); }
 		[[nodiscard]] bool IsUnconscious() const noexcept { return GetLifeState() == ACTOR_LIFE_STATE::kUnconcious; }
 		[[nodiscard]] bool IsWalking() const noexcept { return actorState1.walking; }
@@ -197,6 +217,82 @@ namespace RE
 			default:
 				return false;
 			}
+		}
+
+		float SpeedToNormalized(float a_speed)
+		{
+			using func_t = float(ActorState*, float);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(88499, 90925) };
+			return func(this, a_speed);
+		}
+		float NormalizedToSpeed(float a_normalized)
+		{
+			using func_t = float(ActorState*, float);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(88500, 90926) };
+			return func(this, a_normalized);
+		}
+
+		float RotationSpeedToNormalized(float a_rotationSpeed)
+		{
+			using func_t = float(ActorState*, float);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(88501, 90927) };
+			return func(this, a_rotationSpeed);
+		}
+		float NormalizedToRotationSpeed(float a_normalized)
+		{
+			using func_t = float(ActorState*, float);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(88502, 90928) };
+			return func(this, a_normalized);
+		}
+		float AccelerationToNormalized(float a_acceleration)
+		{
+			using func_t = float(ActorState*, float);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(88503, 90929) };
+			return func(this, a_acceleration);
+		}
+		float NormalizedToAcceleration(float a_normalized)
+		{
+			using func_t = float(ActorState*, float);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(88504, 90930) };
+			return func(this, a_normalized);
+		}
+		float MovingTurnRateToNormalized(float a_turnRate)
+		{
+			using func_t = float(ActorState*, float);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(88505, 90931) };
+			return func(this, a_turnRate);
+		}
+
+		float NormalizedToMovingTurnRate(float a_normalized)
+		{
+			using func_t = float(ActorState*, float);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(88506, 90932) };
+			return func(this, a_normalized);
+		}
+		float AngleAccelerationToNormalized(float a_value)
+		{
+			using func_t = float(ActorState*, float);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(88507, 90933) };
+			return func(this, a_value);
+		}
+		float NormalizedToAngleAcceleration(float a_normalized)
+		{
+			using func_t = float(ActorState*, float);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(88508, 90934) };
+			return func(this, a_normalized);
+		}
+
+		void CalculateTranslationLimits(IMovementParameters* a_params, IMovementInterface* a_interface, NiPoint3* a_targetDirection, float* a_outAcceleration, float* a_outDeceleration, float* a_outLimit)
+		{
+			using func_t = void(ActorState*, IMovementParameters*, IMovementInterface*, NiPoint3*, float*, float*, float*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(89961, 92441) };
+			func(this, a_params, a_interface, a_targetDirection, a_outAcceleration, a_outDeceleration, a_outLimit);
+		}
+		void CalculateRotationLimits(IMovementParameters* a_params, IMovementInterface* a_interface, NiPoint3* a_targetDirection, float* a_outLimitA, float* a_outLimitB)
+		{
+			using func_t = void(ActorState*, IMovementParameters*, IMovementInterface*, NiPoint3*, float*, float*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(89962, 92442) };
+			func(this, a_params, a_interface, a_targetDirection, a_outLimitA, a_outLimitB);
 		}
 
 		// members

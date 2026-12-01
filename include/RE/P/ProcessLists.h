@@ -3,9 +3,9 @@
 #include "RE/B/BSAtomic.h"
 #include "RE/B/BSContainer.h"
 #include "RE/B/BSPointerHandle.h"
+#include "RE/B/BSSimpleList.h"
 #include "RE/B/BSTArray.h"
 #include "RE/B/BSTEvent.h"
-#include "RE/B/BSTList.h"
 #include "RE/B/BSTSingleton.h"
 #include "RE/B/BSTSmartPointer.h"
 #include "RE/C/Crime.h"
@@ -26,6 +26,7 @@ namespace RE
 		{
 		public:
 			inline static constexpr auto RTTI = RTTI_ProcessLists__GetActorsFilter;
+			inline static constexpr auto VTABLE = VTABLE_ProcessLists__GetActorsFilter;
 
 			virtual ~GetActorsFilter();  // 00
 
@@ -36,16 +37,57 @@ namespace RE
 
 		static ProcessLists* GetSingleton();
 
+		bool         AreHostileActorsNear(BSScrapArray<ActorHandle>* a_arrayOut);
 		void         ClearCachedFactionFightReactions() const;
-		void         ForAllActors(std::function<BSContainer::ForEachResult(Actor&)> a_callback);
-		void         ForEachHighActor(std::function<BSContainer::ForEachResult(Actor&)> a_callback);
-		void         ForEachMagicTempEffect(std::function<BSContainer::ForEachResult(BSTempEffect&)> a_callback);
-		void         ForEachModelEffect(std::function<BSContainer::ForEachResult(ModelReferenceEffect&)> a_callback);
-		void         ForEachShaderEffect(std::function<BSContainer::ForEachResult(ShaderReferenceEffect&)> a_callback);
+		void         ForAllActors(std::function<BSContainer::ForEachResult(Actor*)> a_callback);
+		void         ForEachHighActor(std::function<BSContainer::ForEachResult(Actor*)> a_callback);
+		void         ForEachMagicTempEffect(std::function<BSContainer::ForEachResult(BSTempEffect*)> a_callback);
+		void         ForEachModelEffect(std::function<BSContainer::ForEachResult(ModelReferenceEffect*)> a_callback);
+		void         ForEachShaderEffect(std::function<BSContainer::ForEachResult(ShaderReferenceEffect*)> a_callback);
 		float        GetSystemTimeClock();
 		std::int16_t RequestHighestDetectionLevelAgainstActor(Actor* a_actor, std::uint32_t& a_LOSCount);
 		void         StopAllMagicEffects(TESObjectREFR& a_ref);
 		void         StopCombatAndAlarmOnActor(Actor* a_actor, bool a_notAlarm);
+
+		void MoveAllActorsToPackageLocations()
+		{
+			using func_t = void(ProcessLists*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(40301, 41311) };
+			func(this);
+		}
+		void ProcessPackageLocationQueue()
+		{
+			using func_t = void(ProcessLists*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(40303, 41313) };
+			func(this);
+		}
+
+		void AddActorHandle(ActorHandle* a_handle, std::int32_t a_level)
+		{
+			using func_t = void(ProcessLists*, ActorHandle*, std::int32_t);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(40281, 41290) };
+			func(this, a_handle, a_level);
+		}
+		void RemoveActorHandle(ActorHandle* a_handle, std::int32_t a_level)
+		{
+			using func_t = void(ProcessLists*, ActorHandle*, std::int32_t);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(40282, 41291) };
+			func(this, a_handle, a_level);
+		}
+
+		void FinishHighActorFadeIns()
+		{
+			using func_t = void(ProcessLists*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(40299, 41309) };
+			func(this);
+		}
+
+		void ToggleAI()
+		{
+			using func_t = void(ProcessLists*);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(40317, 41327) };
+			func(this);
+		}
 
 		// members
 		bool                                    runDetection;                                  // 001

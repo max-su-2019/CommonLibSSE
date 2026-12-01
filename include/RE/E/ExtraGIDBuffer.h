@@ -9,7 +9,8 @@ namespace RE
 	{
 	public:
 		inline static constexpr auto RTTI = RTTI_ExtraGIDBuffer;
-		inline static auto           EXTRADATATYPE = ExtraDataType::kGIDBuffer;
+		inline static constexpr auto VTABLE = VTABLE_ExtraGIDBuffer;
+		inline static constexpr auto EXTRADATATYPE = ExtraDataType::kGIDBuffer;
 
 		~ExtraGIDBuffer() override;  // 00
 
@@ -17,7 +18,9 @@ namespace RE
 		ExtraDataType GetType() const override;  // 01 - { return kGIDBuffer; }
 
 		// members
-		std::int8_t* buffer;  // 10
+		std::int8_t*  buffer;  // 10
+		std::uint32_t size;    // 18
+		std::uint32_t pad1C;   // 1C
 	};
-	static_assert(sizeof(ExtraGIDBuffer) == 0x18);
+	static_assert(sizeof(ExtraGIDBuffer) == 0x20);
 }

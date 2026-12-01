@@ -1,6 +1,6 @@
 #pragma once
 
-#include "RE/B/BSFixedString.h"
+#include "RE/B/BGSLoadGameSubBuffer.h"
 #include "RE/B/BSTEvent.h"
 #include "RE/N/NiSmartPointer.h"
 #include "RE/R/RefAttachTechniqueInput.h"
@@ -9,9 +9,9 @@
 
 namespace RE
 {
+	class BGSArtObjectCloneTask;
 	class NiAVObject;
 	struct BSAnimationGraphEvent;
-	class BGSArtObjectCloneTask;
 
 	class ModelReferenceEffect :
 		public ReferenceEffect,                     // 00
@@ -20,14 +20,15 @@ namespace RE
 	{
 	public:
 		inline static constexpr auto RTTI = RTTI_ModelReferenceEffect;
-		inline static auto           Ni_RTTI = NiRTTI_ModelReferenceEffect;
+		inline static constexpr auto Ni_RTTI = NiRTTI_ModelReferenceEffect;
+		inline static constexpr auto VTABLE = VTABLE_ModelReferenceEffect;
 		inline static constexpr auto TYPE = TEMP_EFFECT_TYPE::kRefModel;
 
 		enum class Flags
 		{
 			kNone = 0,
 			kAttached = 1 << 0,
-			k3rdPersonVisible = 1 << 1
+			kThirdPerson = 1 << 1
 		};
 
 		~ModelReferenceEffect() override;  // 00
@@ -39,7 +40,7 @@ namespace RE
 		TEMP_EFFECT_TYPE GetType() const override;                         // 2C - { return 9; }
 		void             SaveGame(BGSSaveGameBuffer* a_buf) override;      // 2D
 		void             LoadGame(BGSLoadGameBuffer* a_buf) override;      // 2E
-		void             Init() override;                                  // 36
+		bool             Init() override;                                  // 36
 		void             UpdateParentCell(NiAVObject* a_object) override;  // 3A
 		void             UpdatePosition() override;                        // 3B
 		NiAVObject*      GetAttachRoot() override;                         // 3C
@@ -55,13 +56,13 @@ namespace RE
 		BSEventNotifyControl ProcessEvent(const BSAnimationGraphEvent* a_event, BSTEventSource<BSAnimationGraphEvent>* a_eventSource) override;  // 01
 
 		// members
-		RefAttachTechniqueInput                hitEffectArtData;  // 68
-		std::uint64_t                          unkB0;             // B0
-		BGSArtObject*                          artObject;         // B8
-		BSTSmartPointer<BGSArtObjectCloneTask> cloneTask;         // C0
-		NiPointer<NiAVObject>                  artObject3D;       // C8
-		stl::enumeration<Flags, std::uint32_t> flags;             // D0
-		std::uint32_t                          padD4;             // D4
+		RefAttachTechniqueInput                hitEffectArtData;   // 68
+		BGSLoadGameSubBuffer                   loadGameSubBuffer;  // B0
+		BGSArtObject*                          artObject;          // B8
+		BSTSmartPointer<BGSArtObjectCloneTask> cloneTask;          // C0
+		NiPointer<NiAVObject>                  artObject3D;        // C8
+		REX::TEnumSet<Flags, std::uint32_t>    flags;              // D0
+		std::uint32_t                          padD4;              // D4
 	};
 	static_assert(sizeof(ModelReferenceEffect) == 0xD8);
 }

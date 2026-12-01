@@ -2,7 +2,6 @@
 
 #include "RE/B/BSPointerHandle.h"
 #include "RE/B/BSTArray.h"
-#include "RE/B/BSTSmartPointer.h"
 #include "RE/N/NiSmartPointer.h"
 
 namespace RE
@@ -32,16 +31,16 @@ namespace RE
 	public:
 		[[nodiscard]] static AnimationObjects* GetSingleton()
 		{
-			REL::Relocation<AnimationObjects**> singleton{ RELOCATION_ID(514179, 400328) };
+			static REL::Relocation<AnimationObjects**> singleton{ RELOCATION_ID(514179, 400328) };
 			return *singleton;
 		}
 
 		// members
-		std::uint8_t                               pad01;             // 01
-		std::uint16_t                              pad02;             // 02
-		std::uint32_t                              pad04;             // 04
-		BSTArray<BSTSmartPointer<AnimationObject>> animationObjects;  // 08
-		BSSpinLock                                 lock;              // 20
+		std::uint8_t              pad01;             // 01
+		std::uint16_t             pad02;             // 02
+		std::uint32_t             pad04;             // 04
+		BSTArray<AnimationObject> animationObjects;  // 08
+		BSSpinLock                lock;              // 20
 	};
 	static_assert(sizeof(AnimationObjects) == 0x28);
 }

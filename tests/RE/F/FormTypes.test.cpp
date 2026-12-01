@@ -19,6 +19,7 @@ TEST_CASE("FormType/std::to_string")
 	}
 }
 
+#ifdef FMT_VERSION
 TEST_CASE("FormType/fmt::format")
 {
 	SECTION("Sample types")
@@ -28,13 +29,14 @@ TEST_CASE("FormType/fmt::format")
 	}
 	SECTION("Less than valid types")
 	{
-        CHECK(fmt::format("{}", RE::FormType::None) == "NONE");
-    }
+		CHECK(fmt::format("{}", RE::FormType::None) == "NONE");
+	}
 	SECTION("Greater than valid types")
 	{
 		CHECK(fmt::format("{}", RE::FormType::Max) == "NONE");
 	}
 }
+#endif
 
 TEST_CASE("FormType/std::format")
 {

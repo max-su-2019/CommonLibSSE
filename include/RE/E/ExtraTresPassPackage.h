@@ -11,7 +11,8 @@ namespace RE
 	{
 	public:
 		inline static constexpr auto RTTI = RTTI_ExtraTresPassPackage;
-		inline static auto           EXTRADATATYPE = ExtraDataType::kTresPassPackage;
+		inline static constexpr auto VTABLE = VTABLE_ExtraTresPassPackage;
+		inline static constexpr auto EXTRADATATYPE = ExtraDataType::kTresPassPackage;
 
 		~ExtraTresPassPackage() override;  // 00
 
@@ -19,8 +20,7 @@ namespace RE
 		ExtraDataType GetType() const override;  // 01 - { return kTresPassPackage; }
 
 		// members
-		TrespassPackage* pack;   // 10
-		std::uint64_t    unk18;  // 18
+		TrespassPackage* pack;  // 10
 	};
-	static_assert(sizeof(ExtraTresPassPackage) == 0x20);
+	static_assert(sizeof(ExtraTresPassPackage) == 0x18);
 }

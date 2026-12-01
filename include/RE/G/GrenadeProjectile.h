@@ -2,6 +2,7 @@
 
 #include "RE/F/FormTypes.h"
 #include "RE/P/Projectile.h"
+#include "REL/RuntimeDataAccessors.h"
 
 namespace RE
 {
@@ -42,7 +43,7 @@ namespace RE
 		[[nodiscard]] bool           IsPermanent() const override;
 		bool                         TargetsWholeBody() override;                                                                                                                                                // BA - { return 1; }
 		std::uint32_t                GetCollisionGroup() override;                                                                                                                                               // BB
-		void                         AddImpact(TESObjectREFR* a_ref, const NiPoint3& a_targetLoc, const NiPoint3& a_velocity, hkpCollidable* a_collidable, std::int32_t a_arg6, std::uint32_t a_arg7) override;  // BD
+		ImpactData*                  AddImpact(TESObjectREFR* a_ref, const NiPoint3& a_targetLoc, const NiPoint3& a_velocity, hkpCollidable* a_collidable, std::int32_t a_arg6, std::uint32_t a_arg7) override;  // BD
 		void                         OnTriggerEnter() override;                                                                                                                                                  // BF - { flags |= 1 << 30; }
 		void                         Handle3DLoaded() override;                                                                                                                                                  // C0
 #endif
@@ -59,22 +60,13 @@ namespace RE
 			GRENADE_RUNTIME_DATA_CONTENT
 		};
 
-		[[nodiscard]] inline GRENADE_RUNTIME_DATA& GetGrenadeRuntimeData() noexcept
-		{
-			return REL::RelocateMemberIfNewer<GRENADE_RUNTIME_DATA>(SKSE::RUNTIME_SSE_1_6_629, this, 0x1D8, 0x1E0);
-		}
-
-		[[nodiscard]] inline const GRENADE_RUNTIME_DATA& GetGrenadeRuntimeData() const noexcept
-		{
-			return REL::RelocateMemberIfNewer<GRENADE_RUNTIME_DATA>(SKSE::RUNTIME_SSE_1_6_629, this, 0x1D8, 0x1E0);
-		}
-
+		RUNTIME_DATA_ACCESSOR_VERSIONED_EX(GRENADE_RUNTIME_DATA, GetGrenadeRuntimeData, SKSE::RUNTIME_SSE_1_6_629, 0x1D8, 0x1E0);
 		// members
-#ifndef ENABLE_SKYRIM_AE
-		GRENADE_RUNTIME_DATA_CONTENT
+#if !defined(ENABLE_SKYRIM_AE) && !defined(SKYRIM_CROSS_VR)
+		GRENADE_RUNTIME_DATA_CONTENT;
 #endif
 	};
-#ifndef ENABLE_SKYRIM_AE
+#if !defined(ENABLE_SKYRIM_AE) && !defined(SKYRIM_CROSS_VR)
 	static_assert(sizeof(GrenadeProjectile) == 0x1E8);
 #endif
 }

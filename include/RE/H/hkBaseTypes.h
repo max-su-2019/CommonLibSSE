@@ -3,7 +3,9 @@
 namespace RE
 {
 	using hkObjectIndex = std::uint16_t;
-	using hkTime = float;
+	using hkReal = float;
+	using hkTime = hkReal;
+	using hkpConstraintRuntime = void;
 
 	enum class hkResult
 	{
@@ -19,7 +21,7 @@ namespace RE
 		explicit hkHalf(const float& a_val);
 
 		hkHalf& operator=(const float& a_val);
-				operator float() const;
+		operator float() const;
 
 	protected:
 		void                SetFloat(const float& a_val);
@@ -39,4 +41,24 @@ namespace RE
 		std::uint8_t value;  // 0
 	};
 	static_assert(sizeof(hkUFloat8) == 0x1);
+
+	// Havok's one-byte bool. A member function returning it takes a hidden result pointer
+	// after `this` (rdx) and returns that pointer, as the game's functions do.
+	class hkBool
+	{
+	public:
+		hkBool() = default;
+		constexpr hkBool(bool a_value) noexcept :
+			value(static_cast<std::int8_t>(a_value))
+		{}
+
+		constexpr operator bool() const noexcept { return value != 0; }
+
+		// members
+		std::int8_t value;  // 0
+	};
+	static_assert(sizeof(hkBool) == 0x1);
+
+	template <class E, class U>
+	using hkEnum = REX::TEnumSet<E, U>;
 }

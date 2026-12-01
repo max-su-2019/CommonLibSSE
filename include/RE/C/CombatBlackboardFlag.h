@@ -7,10 +7,10 @@ namespace RE
 	class CombatBlackboardFlag
 	{
 	public:
-		CombatBlackboardFlag();
+		CombatBlackboardFlag(const char* a_name, std::uint8_t a_bit);
 
-		static CombatBlackboardFlag* getHiding();
-		static CombatBlackboardFlag* getUsingCover();
+		static CombatBlackboardFlag* GetHiding();
+		static CombatBlackboardFlag* GetUsingCover();
 
 		// members
 		BSFixedString name;   // 00

@@ -1,11 +1,14 @@
 #pragma once
 
+#include "RE/B/BSResourceHandle.h"
 #include "RE/B/BSSoundHandle.h"
 #include "RE/B/BSTEvent.h"
 #include "RE/I/IMenu.h"
 #include "RE/M/MenuEventHandler.h"
 #include "RE/N/NiMatrix3.h"
 #include "RE/N/NiPoint3.h"
+#include "RE/T/TESObjectREFR.h"
+#include "REL/RuntimeDataAccessors.h"
 
 namespace RE
 {
@@ -13,7 +16,6 @@ namespace RE
 	class NiAVObject;
 	class NiControllerManager;
 	class NiControllerSequence;
-	class TESObjectREFR;
 
 	// menuDepth = 3
 	// flags = kPausesGame | kDisablePauseMenu | kRequiresUpdate
@@ -35,8 +37,8 @@ namespace RE
 		struct RUNTIME_DATA
 		{
 #define RUNTIME_DATA_CONTENT                            \
-	void*                 lockpickShiv;        /* 00 */ \
-	void*                 lockpick;            /* 08 */ \
+	ModelDBHandle         lockpickShiv;        /* 00 */ \
+	ModelDBHandle         pickModel;           /* 08 */ \
 	NiMatrix3             pickRotation;        /* 10 */ \
 	NiPoint3              lockRotCenter;       /* 34 */ \
 	NiControllerManager*  lockController;      /* 40 */ \
@@ -53,83 +55,104 @@ namespace RE
 	float                 lockKeyTime;         /* 90 */ \
 	float                 pickAngle;           /* 94 */ \
 	float                 lockAngle;           /* 98 */ \
-	float                 damagePickAngle;     /* 9C */ \
-	float                 pickBreakSeconds;    /* A0 */ \
-	BSSoundHandle         pickTensionSound;    /* A4 */ \
-	float                 unk0F8;              /* B0 */ \
-	float                 sweetSpotAngle;      /* B4 */ \
-	float                 partialPickAngle;    /* B8 */ \
-	std::uint32_t         numBrokenPicks;      /* BC */ \
-	bool                  init3DElements;      /* C0 */ \
-	bool                  animating;           /* C1 */ \
-	bool                  unk10A;              /* C2 */ \
-	bool                  menuCleared;         /* C3 */ \
-	bool                  animationFinished;   /* C4 */ \
-	bool                  isLockpickingCrime;  /* C5 */ \
-	std::uint8_t          unk10E;              /* C6 */ \
-	std::uint8_t          pad10F;              /* C7 */
+	float                 damagePickAngle;     /* 9C */
 
 			RUNTIME_DATA_CONTENT
 		};
-		static_assert(sizeof(RUNTIME_DATA) == 0xC8);
+		static_assert(sizeof(RUNTIME_DATA) == 0xA0);
+
+		// 1.7.99 inserts AE1799_RUNTIME_DATA ahead of these members
+		struct RUNTIME_DATA2
+		{
+#define RUNTIME_DATA2_CONTENT                  \
+	float         pickBreakSeconds;   /* 00 */ \
+	BSSoundHandle pickTensionSound;   /* 04 */ \
+	float         unk0F8;             /* 10 */ \
+	float         sweetSpotAngle;     /* 14 */ \
+	float         partialPickAngle;   /* 18 */ \
+	std::uint32_t numBrokenPicks;     /* 1C */ \
+	bool          init3DElements;     /* 20 */ \
+	bool          animating;          /* 21 */ \
+	bool          unk10A;             /* 22 */ \
+	bool          menuCleared;        /* 23 */ \
+	bool          animationFinished;  /* 24 */ \
+	bool          isLockpickingCrime; /* 25 */ \
+	std::uint8_t  unk10E;             /* 26 */ \
+	std::uint8_t  pad10F;             /* 27 */
+
+			RUNTIME_DATA2_CONTENT
+		};
+		static_assert(sizeof(RUNTIME_DATA2) == 0x28);
+
+#ifdef ENABLE_SKYRIM_AE
+#	pragma pack(push, 4)
+		struct AE1799_RUNTIME_DATA
+		{
+			std::uint64_t unkE8;  // E8
+			std::uint32_t unkF0;  // F0
+			std::uint16_t unkF4;  // F4
+			std::uint8_t  unkF6;  // F6
+			std::uint8_t  padF7;  // F7
+			std::uint32_t unkF8;  // F8
+		};
+#	pragma pack(pop)
+		static_assert(sizeof(AE1799_RUNTIME_DATA) == 0x14);
+
+		RUNTIME_DATA_ACCESSOR_VERSIONED_OPTIONAL_EX(AE1799_RUNTIME_DATA, GetAe1799RuntimeData, SKSE::RUNTIME_SSE_1_7_99, 0xE8);
+#endif
+
+		[[nodiscard]] inline RUNTIME_DATA2& GetRuntimeData2() noexcept
+		{
+			return REL::RelocateMember<RUNTIME_DATA2>(this, REL::VersionShift(0xE8, 0x14, SKSE::RUNTIME_SSE_1_7_99), 0xF8);
+		}
+
+		[[nodiscard]] inline const RUNTIME_DATA2& GetRuntimeData2() const noexcept
+		{
+			return REL::RelocateMember<RUNTIME_DATA2>(this, REL::VersionShift(0xE8, 0x14, SKSE::RUNTIME_SSE_1_7_99), 0xF8);
+		}
 
 		~LockpickingMenu() override;  // 00
 
 		// override (IMenu)
 		UI_MESSAGE_RESULTS ProcessMessage(UIMessage& a_message) override;  // 04
+#ifdef EXCLUSIVE_SKYRIM_VR
+		void PostDisplay() override;  // 06
+#endif
+
+		// override (MenuEventHandler)
+		bool CanProcess(InputEvent* a_event) override;  // 01
+#ifdef EXCLUSIVE_SKYRIM_VR
+		bool ProcessVrWandTouchpadPosition(VrWandTouchpadPositionEvent* a_event) override;  // 03
+		bool ProcessThumbstick(ThumbstickEvent* a_event) override;                          // 06
+		bool ProcessMouseMove(MouseMoveEvent* a_event) override;                            // 07
+		bool ProcessButton(ButtonEvent* a_event) override;                                  // 08
+#endif
 
 #ifndef SKYRIM_CROSS_VR
-		// override (MenuEventHandler)
-		bool CanProcess(InputEvent* a_event) override;              // 01
-		bool ProcessThumbstick(ThumbstickEvent* a_event) override;  // 03
-		bool ProcessMouseMove(MouseMoveEvent* a_event) override;    // 04
-		bool ProcessButton(ButtonEvent* a_event) override;          // 05
-
 		// override (BSTEventSink<MenuOpenCloseEvent>)
 		BSEventNotifyControl ProcessEvent(const MenuOpenCloseEvent* a_event, BSTEventSource<MenuOpenCloseEvent>* a_eventSource) override;  // 01
 #endif
 
-		[[nodiscard]] static TESObjectREFR* GetTargetReference();
+		[[nodiscard]] static TESObjectREFRPtr GetTargetReference();
+		[[nodiscard]] static std::int32_t     GetCurrentLockDifficulty();
 
-		[[nodiscard]] MenuEventHandler* AsMenuEventHandler() noexcept
-		{
-			return &REL::RelocateMember<MenuEventHandler>(this, 0x30, 0x40);
-		}
+		static void OpenMenu(TESObjectREFR* a_target);  // a_ref must be locked and player must have lockpicks
 
-		[[nodiscard]] const MenuEventHandler* AsMenuEventHandler() const noexcept
-		{
-			return const_cast<LockpickingMenu*>(this)->AsMenuEventHandler();
-		}
+		RUNTIME_CAST_ACCESSOR(MenuEventHandler, AsMenuEventHandler, 0x30, 0x40);
+#ifndef SKYRIM_CROSS_VR
+		RUNTIME_CAST_ACCESSOR(BSTEventSink<MenuOpenCloseEvent>, AsMenuOpenCloseEventSink, 0x40, 0x50);
+#endif
 
-		[[nodiscard]] BSTEventSink<MenuOpenCloseEvent>* AsMenuOpenCloseEventSink() noexcept
-		{
-			return &REL::RelocateMember<BSTEventSink<MenuOpenCloseEvent>>(this, 0x40, 0x50);
-		}
-
-		[[nodiscard]] const BSTEventSink<MenuOpenCloseEvent>* AsMenuOpenCloseEventSink() const noexcept
-		{
-			return const_cast<LockpickingMenu*>(this)->AsMenuOpenCloseEventSink();
-		}
-
-		[[nodiscard]] inline RUNTIME_DATA& GetRuntimeData() noexcept
-		{
-			return REL::RelocateMember<RUNTIME_DATA>(this, 0x48, 0x58);
-		}
-
-		[[nodiscard]] inline const RUNTIME_DATA& GetRuntimeData() const noexcept
-		{
-			return REL::RelocateMember<RUNTIME_DATA>(this, 0x48, 0x58);
-		}
-
+		RUNTIME_DATA_ACCESSOR(RUNTIME_DATA, 0x48, 0x58);
 		// members
 #ifndef SKYRIM_CROSS_VR
-		RUNTIME_DATA_CONTENT  // 48, 58
+		RUNTIME_DATA_CONTENT;  // 48, 58
+#	ifndef ENABLE_SKYRIM_AE
+		RUNTIME_DATA2_CONTENT;  // E8, F8
+#	endif
 #endif
 	};
-#ifndef ENABLE_SKYRIM_VR
-	static_assert(sizeof(LockpickingMenu) == 0x110);
-#elif !defined(ENABLE_SKYRIM_AE) && !defined(ENABLE_SKYRIM_SE)
-	static_assert(sizeof(LockpickingMenu) == 0x120);
-#endif
+	STATIC_ASSERT_SIZE(LockpickingMenu, 0x110, 0xE8, 0x120, 0x40, 0xE8);
 }
 #undef RUNTIME_DATA_CONTENT
+#undef RUNTIME_DATA2_CONTENT

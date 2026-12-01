@@ -8,6 +8,9 @@ namespace RE
 	class Setting
 	{
 	public:
+		inline static constexpr auto RTTI = RTTI_Setting;
+		inline static constexpr auto VTABLE = VTABLE_Setting;
+
 		TES_HEAP_REDEFINE_NEW();
 
 		enum class Type
@@ -91,5 +94,5 @@ namespace RE
 	private:
 		char* name{ nullptr };  // 10
 	};
-	static_assert(sizeof(Setting) == 0x18);
+	STATIC_ASSERT_SIZE(Setting, 0x18);
 }

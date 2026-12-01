@@ -16,12 +16,12 @@ namespace RE
 		~BSLightingShaderMaterialLODLandscape() override;  // 00
 
 		// override (BSLightingShaderMaterialBase)
-		BSShaderMaterial* Create() override;                                                                                                                 // 01
-		void              CopyMembers(BSShaderMaterial* a_src) override;                                                                                     // 02
-		Feature           GetFeature() const override;                                                                                                       // 06 - { return Feature::kLODLandNoise; }
-		void              ClearTextures() override;                                                                                                          // 09
-		void              ReceiveValuesFromRootMaterial(bool a_skinned, bool a_rimLighting, bool a_softLighting, bool a_backLighting, bool a_MSN) override;  // 0A
-		void              GetTextures(void) override;                                                                                                        // 0B
+		BSShaderMaterial* Create() override;                                                                                                                                                                     // 01
+		void              CopyMembers(BSShaderMaterial* a_src) override;                                                                                                                                         // 02
+		Feature           GetFeature() const override;                                                                                                                                                           // 06 - { return Feature::kLODLandNoise; }
+		void              ClearTextures() override;                                                                                                                                                              // 09
+		void              ReceiveValuesFromRootMaterial(bool a_skinned, bool a_rimLighting, bool a_softLighting, bool a_backLighting, bool a_MSN, const char* a_rootName, const char* a_geometryName) override;  // 0A
+		uint32_t          GetTextures(NiSourceTexture** textures) override;                                                                                                                                      // 0B
 
 		// members
 		NiPointer<NiSourceTexture> parentDiffuseTexture;   // A0
@@ -35,7 +35,7 @@ namespace RE
 		BSLightingShaderMaterialLODLandscape* Ctor()
 		{
 			using func_t = decltype(&BSLightingShaderMaterialLODLandscape::Ctor);
-			REL::Relocation<func_t> func{ RELOCATION_ID(100110, 106817) };
+			static REL::Relocation<func_t> func{ RELOCATION_ID(100110, 106817) };
 			return func(this);
 		}
 		friend class BSLightingShaderMaterialBase;

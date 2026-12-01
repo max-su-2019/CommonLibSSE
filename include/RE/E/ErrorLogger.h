@@ -13,6 +13,7 @@ namespace RE
 		{
 		public:
 			inline static constexpr auto RTTI = RTTI_BSScript__ErrorLogger;
+			inline static constexpr auto VTABLE = VTABLE_BSScript__ErrorLogger;
 
 			enum class Severity
 			{
@@ -37,6 +38,8 @@ namespace RE
 			// add
 			virtual void PostErrorImpl(const char* a_message, Severity a_severity) = 0;  // 01
 			virtual void ResetImpl();                                                    // 02 - { return; }
+
+			void PostMessageBySeverity(const char* a_message, Severity a_severity);
 
 			// members
 			mutable BSSpinLock                              threadErrorsLock;  // 60

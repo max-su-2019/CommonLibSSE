@@ -7,6 +7,7 @@
 #include "RE/B/BSTEvent.h"
 #include "RE/B/BSTSmartPointer.h"
 #include "RE/H/hkbVariableValueSet.h"
+#include "REL/RuntimeDataAccessors.h"
 #include "SKSE/Version.h"
 
 namespace RE
@@ -66,6 +67,7 @@ namespace RE
 	{
 	public:
 		inline static constexpr auto RTTI = RTTI_BSAnimationGraphManager;
+		inline static constexpr auto VTABLE = VTABLE_BSAnimationGraphManager;
 
 		struct AnimationVariable
 		{
@@ -113,30 +115,21 @@ namespace RE
 			RUNTIME_DATA_CONTENT
 		};
 
-		[[nodiscard]] inline RUNTIME_DATA& GetRuntimeData() noexcept
+		RUNTIME_DATA_ACCESSOR_VERSIONED(RUNTIME_DATA, SKSE::RUNTIME_SSE_1_6_629, 0x98, 0xA0);
+
+		bool QueryAnimations(const BSScrapArray<BSFixedString>& a_events, std::int32_t a_activeGraphIndex, BSFixedString& a_projectName, BSScrapArray<ClipData>& a_clips)
 		{
-			return REL::RelocateMemberIfNewer<RUNTIME_DATA>(SKSE::RUNTIME_SSE_1_6_629, this, 0x98, 0xA0);
+			using func_t = bool(BSAnimationGraphManager*, const BSScrapArray<BSFixedString>&, std::int32_t, BSFixedString&, BSScrapArray<ClipData>&);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(62432, 0) };
+			return func(this, a_events, a_activeGraphIndex, a_projectName, a_clips);
 		}
 
-		[[nodiscard]] inline const RUNTIME_DATA& GetRuntimeData() const noexcept
+		bool QueryAnimations(float a_fromTime, BSFixedString& a_projectName, BSScrapArray<ClipData>& a_clips, std::int32_t a_activeGraphIndex)
 		{
-			return REL::RelocateMemberIfNewer<RUNTIME_DATA>(SKSE::RUNTIME_SSE_1_6_629, this, 0x98, 0xA0);
+			using func_t = bool(BSAnimationGraphManager*, float, BSFixedString&, BSScrapArray<ClipData>&, std::int32_t);
+			static REL::Relocation<func_t> func{ RELOCATION_ID(62431, 0) };
+			return func(this, a_fromTime, a_projectName, a_clips, a_activeGraphIndex);
 		}
-		
-		bool QueryAnimations(const BSScrapArray<BSFixedString>& events, int activeGraph_ind, BSFixedString& projectName, BSScrapArray<ClipData>& clips)
-		{
-			using func_t = bool(BSAnimationGraphManager*, const BSScrapArray<BSFixedString>&, int, BSFixedString&, BSScrapArray<ClipData>&);
-			REL::Relocation<func_t> func{ RELOCATION_ID(62432, 0) };  
-			return func(this, events, activeGraph_ind, projectName, clips);
-		}
-
-		bool QueryAnimations(float mb_from_time, BSFixedString& projectName, BSScrapArray<ClipData>& array, int activeGraph_ind)
-		{
-			using func_t = bool(BSAnimationGraphManager*, float, BSFixedString&, BSScrapArray<ClipData>&, int);
-			REL::Relocation<func_t> func{ RELOCATION_ID(62431, 0) };  
-			return func(this, mb_from_time, projectName, array, activeGraph_ind);
-		}
-
 		// members
 		std::uint32_t                                       pad0C;           // 0C
 		BSTArray<BSTSmartPointer<BSAnimationGraphChannel>>  boundChannels;   // 10
